@@ -3,16 +3,13 @@
 React 18 + Vite + TypeScript front end for surfe-diem.com, a free surf report and forecast site. It is hosted on Render as a static site. Data comes from the API in `crubio/surfe-diem-api` (`https://api.surfe-diem.com`).
 
 ## Commands
-- `yarn dev`: dev server. `DEV_API_PROXY=https://api.surfe-diem.com yarn dev` runs it against production (see README).
+- `npm ci`: install. The project uses npm and `package-lock.json` only; don't add a `yarn.lock`.
+- `npm run dev`: dev server. `DEV_API_PROXY=https://api.surfe-diem.com npm run dev` runs it against production (see README).
 - `npm test`: Vitest. `npx vitest run src/config` runs only the SEO and build-script tests.
 - `npm run lint`: ESLint on ts/tsx with zero warnings allowed. It doesn't cover the plain-JS build scripts.
 - `npx tsc --noEmit -p .`: typecheck.
-- `npm run build`: `vite build && node prerender.js`, the same as Render's build. Set `VITE_API_BASE_URL=https://api.surfe-diem.com/`, the production value. Without it, the built app calls relative URLs and every page breaks in `vite preview`. The build needs the live API: prerender fetches `/spots/geojson` and `/locations/geojson`.
+- `npm run build`: `vite build && node prerender.js`. Render runs `npm ci && npm run build`. Set `VITE_API_BASE_URL=https://api.surfe-diem.com/`, the production value. Without it, the built app calls relative URLs and every page breaks in `vite preview`. The build needs the live API: prerender fetches `/spots/geojson` and `/locations/geojson`.
 - `npx vite preview --port 4173`: serve `dist/` after a build.
-
-## Setup gotchas
-- **Render installs with yarn** (`yarn.lock`). `npm ci` or `npm i` rewrites `yarn.lock`, so run `git checkout yarn.lock` before committing unless a dependency really changed.
-- On Linux, Vitest can fail with `Cannot find module @rollup/rollup-linux-x64-gnu`, a known npm bug with optional dependencies. Fix it without touching the lockfiles: `npm i --no-save @rollup/rollup-linux-x64-gnu@<version of node_modules/vitest/node_modules/rollup>`.
 
 ## SEO architecture
 Search traffic depends on this. Keep the static HTML and the client in step.
