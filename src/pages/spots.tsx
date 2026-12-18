@@ -1,4 +1,4 @@
-import { getSurfSpots, getSurfSpotClosest } from "@features/locations/api/locations";
+import { getSurfSpots } from "@features/locations/api/locations";
 import { Spot } from "../types";
 import { Box, InputAdornment, TextField, Typography, useTheme } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
@@ -8,11 +8,7 @@ import surfImage from "assets/sharks1.jpg";
 import NoDataFound from "components/common/not-found";
 import { useColorMode } from "providers/theme-provider";
 import { colorTokens } from "config/theme";
-import HeroWidget from "components/common/hero-widget";
-import { useUserLocation, useGeolocationStore } from "../stores/geolocation-store";
-import { useCurrentTide } from "hooks";
-import { getBatchRecommendationsFromAPI } from "utils/conditions";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { STATIC_PAGES } from "config/seo-meta";
 
 function sortBySubregion(data: Spot[]) {
@@ -32,50 +28,11 @@ const SpotsPage = () => {
   const tokens = colorTokens[mode];
   const [query, setQuery] = useState('');
 
-  const { location } = useUserLocation();
-  const coordinates = location?.coordinates;
-
-  useEffect(() => {
-    if (useGeolocationStore.getState().location === undefined && !useGeolocationStore.getState().isLoading) {
-      useGeolocationStore.getState().requestGeolocation();
-    }
-  }, []);
-
   // Spots directory
   const { data } = useQuery({
     queryKey: ['surf_spots'],
     queryFn: async () => getSurfSpots({ limit: 5000 })
   });
-
-  // Widget data — same query keys as home page so cache is shared
-  const { data: closestSpots } = useQuery({
-    queryKey: ['closest_spots', coordinates?.latitude, coordinates?.longitude],
-    queryFn: () => getSurfSpotClosest(coordinates!.latitude, coordinates!.longitude),
-    enabled: !!coordinates?.latitude && !!coordinates?.longitude,
-    staleTime: 5 * 60 * 1000,
-  });
-
-  const { data: batchRecommendations } = useQuery({
-    queryKey: ['batch_recommendations', closestSpots?.map(s => s.id).join(',')],
-    queryFn: () => getBatchRecommendationsFromAPI(closestSpots!.map(spot => ({
-      ...spot,
-      distance: spot.distance ? `${spot.distance} miles` : undefined
-    }))),
-    enabled: !!closestSpots && closestSpots.length > 0,
-    staleTime: 5 * 60 * 1000,
-    gcTime: 10 * 60 * 1000,
-  });
-
-  const bestConditions = batchRecommendations?.bestConditions ?? null;
-  const cleanestConditions = batchRecommendations?.cleanestConditions ?? null;
-  // Same data as the home page: closest spot from the shared batch result,
-  // tide from Tide Explorer
-  const closestSpotData = closestSpots?.[0]
-    ? batchRecommendations?.bySpotId[closestSpots[0].id]?.conditionResult ?? null
-    : null;
-  const currentTideValue = useCurrentTide(coordinates?.latitude, coordinates?.longitude, closestSpots?.[0]?.timezone).height;
-
-  const showWidget = !!(bestConditions && cleanestConditions && closestSpotData && currentTideValue != null);
 
   const spotsArray: Spot[] = useMemo(
     () => (Array.isArray(data) ? data : (data && data.status === "success" && Array.isArray(data.data) ? data.data : [])),
@@ -107,34 +64,6 @@ const SpotsPage = () => {
         ctas={[
           { label: 'Explore map', href: '/map', variant: 'outlined' },
         ]}
-        widget={showWidget ? (
-          <HeroWidget
-            rows={[
-              {
-                label: 'Best right now',
-                spot: bestConditions!.spot,
-                value: bestConditions!.waveHeight ?? '—',
-                score: bestConditions!.score,
-              },
-              {
-                label: 'Cleanest',
-                spot: cleanestConditions!.spot,
-                value: cleanestConditions!.waveHeight ?? '—',
-                score: cleanestConditions!.score,
-              },
-              {
-                label: 'Closest to you',
-                spot: closestSpotData!.spot,
-                value: closestSpotData!.waveHeight ?? '—',
-                score: closestSpotData!.score,
-              },
-              {
-                label: 'Current tide',
-                value: `${currentTideValue!.toFixed(1)}ft`,
-              },
-            ]}
-          />
-        ) : null}
       />
 
       <PageContainer maxWidth="XL" padding="MEDIUM" marginBottom={20}>

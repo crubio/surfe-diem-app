@@ -17,6 +17,8 @@ export const API_ROUTES = {
   BATCH_FORECAST: `${API_PREFIX}/batch-forecast`,
   CONDITIONS: `${API_PREFIX}/conditions`,
   BATCH_CONDITIONS: `${API_PREFIX}/batch-conditions`,
+  ASK: `${API_PREFIX}/ask`,
+  ASK_STATUS: `${API_PREFIX}/ask/status`,
   NWS_FORECAST: `${API_PREFIX}/nws/forecast`,
   ML_FORECAST: `${API_PREFIX}/forecast/ml`,
   // Tide Explorer

@@ -26,7 +26,7 @@ const BUILD_DATE = new Date().toISOString().split('T')[0];
 
 /** Sitemap lastmod per static page; update a date only when that page's content changes */
 const STATIC_LASTMOD = {
-  home: '2026-10-08',
+  home: '2026-12-17',
   about: '2026-05-29',
   map: '2026-05-29',
   spots: '2026-10-10',

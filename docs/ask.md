@@ -1,7 +1,9 @@
 # Ask: surf questions in the home page hero
 
-Status: **planned**. This page is the plan and, once each phase ships, the
-record of what was built. Later phases get updated as earlier ones land.
+Status: **built, awaiting deploy; not launched**. P0 code is done and its prod
+checks are pending (confirm `/ask` is live, the runbook client-IP check, and
+`ask_eval` against prod). P0.5 to P4 are built; P5 is pending. This page is
+the plan and, once each phase ships, the record of what was built. Later phases get updated as earlier ones land.
 
 ## What it is
 
@@ -40,6 +42,7 @@ streams server-sent events:
 | `status` | `tool`, `label`, `input` | Adds a progress line, e.g. "Checking the tides…" |
 | `text` | `text` | Appends to the answer |
 | `reset` | none | Clears the answer text so far |
+| `sources` | `spots`, `buoys`, `cams` | Builds the source links (sent once, just before `done`) |
 | `done` | `tools_used`, `truncated` | Shows sources and actions |
 | `error` | `error`, `detail` | Shows the matching error message |
 
@@ -55,12 +58,17 @@ total.
 1. **Idle.** The hero shows "What's the surf like now?", the Ask box with an
    example question as placeholder, three example questions to click, and links
    to surf spots and the map.
-2. **Thinking.** One line per data lookup, from the `status` labels, with a
-   placeholder where the answer will go. The Ask button becomes Stop.
-3. **Streaming.** The progress lines collapse to "Checked 3 sources" and the
-   answer appears as it arrives.
-4. **Done.** The answer with its source links, a Copy button and a note on
-   where the data comes from. "New question" collapses the hero.
+2. **Working.** The hero does not change size from submit until the answer is
+   ready. The panel fills the space under the Ask box with one status line,
+   replaced in place with the latest `status` label and a count ("Checking the
+   tides… · 3 checked"), and placeholder lines where the answer will go. The
+   label reads "Writing the answer…" once text arrives; the text itself is held
+   back, not shown live. The Ask button becomes Stop.
+3. **Done.** The hero and panel expand once (about 200ms, instant with reduced
+   motion) to the answer with its source links, a Copy button and a note on
+   where the data comes from. A stopped answer expands the same way, with
+   whatever text arrived and a "Stopped" note. "New question" appears in the
+   same expansion and collapses the hero.
 5. **Errors.** Each has its own message:
    - rate limited: a countdown from `Retry-After`, and a link to spot search
    - service off: "Ask is offline", with a link to spot search
@@ -73,13 +81,13 @@ Stopping, or leaving the page, cancels the request so it stops costing money.
 
 | # | Scope | Repo | Effort | Status |
 |---|---|---|---|---|
-| P0 | API readiness | api | S | planned |
-| P0.5 | Off switch and fallback hero | both | S | planned |
-| P1 | `sources` event | api | S–M | planned |
-| P2 | Shared answer components | app | M | planned |
-| P3 | Ask box in the hero | app | M | planned |
-| P4 | Polish | app | M | planned |
-| P5 | Docs and launch | both | S | planned |
+| P0 | API readiness | api | S | code done; prod checks pending |
+| P0.5 | Off switch and fallback hero | both | S | built, awaiting deploy |
+| P1 | `sources` event | api | S–M | built, awaiting deploy |
+| P2 | Shared answer components | app | M | built, awaiting deploy |
+| P3 | Ask box in the hero | app | M | built, awaiting deploy |
+| P4 | Polish | app | M | built, awaiting deploy |
+| P5 | Docs and launch | both | S | pending |
 
 ### P0: API readiness
 - Confirm `/ask` is configured and answering in production.
@@ -170,6 +178,42 @@ database and toggle it from a page in surfe-diem-admin, behind admin login.
 ### P5: Docs and launch
 - Turn this page from a plan into a description of the feature.
 - Update both roadmaps, then switch the setting on.
+
+### What was built
+
+App (`surfe-diem-app`):
+- `src/features/ask/`: `ask-hero.tsx` (the hero in its Ask-on and plain forms),
+  `use-ask.ts` and `sse.ts` (request and stream parsing), `use-ask-status.ts`
+  (`/ask/status` check), `ask-answer.tsx`, `ask-input.tsx`, `markdown.tsx`
+  (limited markdown and the link filter `isSafeUrl`), `is-question.ts`,
+  `ask-store.ts` (header handoff), `ask-analytics.ts`, `ask-config.ts`.
+- `src/features/header/index.tsx`: the header search sends questions to the
+  hero. `src/components/common/hero.tsx` is shorter; `hero-widget.tsx` is removed.
+- Hero height is 440px on sm and wider; on phones it grows to fit its content.
+- While a question is in flight the hero keeps the height it had when the
+  question was sent: `send()` in `ask-hero.tsx` reads the hero frame's height
+  and `hero.tsx` holds it (`holdHeight`) until the answer is done, has failed
+  or was stopped. The answer panel stretches to fill the space left under the
+  Ask box, with one status line and as many placeholder lines as fit (counted
+  by a `ResizeObserver` in `ask-answer.tsx`). Streamed text is buffered, not
+  shown live.
+- On done, error or stopped the hold is released and the box holding the panel
+  and "New question" grows from its working height to the final content height
+  in one 200ms ease-out transition (instant with reduced motion), so the hero
+  expands once. "New question" is not shown while working; it is revealed by
+  that same expansion.
+- Header search rule: on the home page with Ask on, text goes to Ask when it
+  ends with `?`, or it starts with a question word followed by a lowercase
+  word (and has at least 3 words). Everything else is a spot search.
+
+API (`surfe-diem-api`):
+- `app/routers/ask.py` (`POST /ask`, `GET /ask/status`), `app/ask/service.py`
+  (the loop, the `sources` event), `app/ask_cors.py` (CORS for `/ask` only),
+  `app/limiter.py` (client IP), `app/config.py` (`ASK_ENABLED` and the
+  client-IP settings), `tools/ask_eval.py`.
+- The `sources` selection rule (which spots, buoys and cams are listed) is in
+  the API's `docs/decisions.md`, entry "`/ask` sources come from tool results,
+  and only what was used".
 
 ## Later
 
