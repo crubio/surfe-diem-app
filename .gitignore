@@ -12,7 +12,6 @@ dist
 dist-ssr
 *.local
 tasks.md
-docs
 .docs
 
 # Editor directories and files
