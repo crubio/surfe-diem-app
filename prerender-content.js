@@ -140,7 +140,7 @@ export const homeBody = (spots) => {
   const featured = FEATURED_SPOT_SLUGS.map((slug) => bySlug.get(slug)).filter(Boolean);
   return page(
     '<h1>Free surf reports &amp; forecasts</h1>' +
-      '<p>Surfe Diem is a free surf report and surf forecast for about 2,000 surf spots, with live data from about 400 NOAA buoys. ' +
+      '<p>Surfe Diem provides a free surf report and surf forecast for about 2,000 surf spots, with live data from about 400 NOAA buoys. ' +
       'Forecasts and buoy readings come from the National Weather Service and NOAA. No ads, no signup, no login.</p>' +
       `<p>${link('/spots', 'Browse all surf spots')} · ${link('/map', 'Explore the map')}</p>` +
       (featured.length
@@ -155,11 +155,11 @@ export const homeBody = (spots) => {
 export const aboutBody = () =>
   page(
     '<h1>About Surfe Diem</h1>' +
-      '<p>Free surf conditions for the community — no ads, no signup, no login.</p>' +
+      '<p>Free surf reports and current conditions — no ads, no signup, no login.</p>' +
       `<p>${link('/spots', 'Surf spots')} · ${link('/map', 'Explore')}</p>` +
       '<section><h2>Our mission</h2><p>Surfe Diem is dedicated to providing real-time surf conditions, forecasts, and spot information. ' +
-      'Always free to the community - no ads, no signup, no login.</p></section>' +
-      '<section><h2>Why Surfe Diem?</h2><p>We focus on providing clean, reliable data without clutter. Our interface is designed for surfers who want ' +
+      'Always free - no ads, no signup, no login.</p></section>' +
+      '<section><h2>Why Surfe Diem?</h2><p>We focus on providing clean, reliable data without clutter. Our interface is designed for ' +
       'quick access to swell conditions, forecasts, tides &amp; well known surf spot specific info.</p></section>' +
       '<section><h2>Data sources</h2><ul>' +
       '<li><a href="https://www.ndbc.noaa.gov/" rel="noopener">NOAA National Data Buoy Center (NDBC)</a></li>' +

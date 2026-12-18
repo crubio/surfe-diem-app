@@ -33,7 +33,7 @@ export const STATIC_PAGES = {
     path: 'about',
     title: 'About Us | Surfe Diem',
     description:
-      'Surfe Diem gives surfers a free surf report, surf forecast and NOAA buoy data in one clean place, with no ads, no signup and no login.',
+      'Surfe Diem provides a free surf report, surf forecast and NOAA buoy data in one clean place, with no ads, no signup and no login.',
   },
   map: {
     path: 'map',
