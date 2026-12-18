@@ -2,6 +2,6 @@ services:
   - type: web
     name: surfe-diem-app
     env: static
-    buildCommand: vite build && node prerender.js
+    buildCommand: npm ci && npm run build
     staticPublishPath: ./dist
     notFoundPage: /index.html

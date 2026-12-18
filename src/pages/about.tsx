@@ -19,7 +19,7 @@ const AboutPage = () => {
       <HeroSection
         image={heroImageWebp}
         heading="About Surfe Diem"
-        body="Free surf conditions for the community — no ads, no signup, no login."
+        body="Free surf reports and current conditions — no ads, no signup, no login."
         ctas={[
           { label: 'Surf spots', href: '/spots', variant: 'contained' },
           { label: 'Explore', href: '/map', variant: 'outlined' },
@@ -44,7 +44,7 @@ const AboutPage = () => {
               }}
             >
               Surfe Diem is dedicated to providing real-time surf conditions, forecasts, and spot information.
-              Always free to the community - no ads, no signup, no login.
+              Always free - no ads, no signup, no login.
             </Typography>
           </SectionContainer>
 
@@ -62,7 +62,7 @@ const AboutPage = () => {
                 lineHeight: 1.6
               }}
             >
-              We focus on providing clean, reliable data without clutter. Our interface is designed for surfers who want 
+              We focus on providing clean, reliable data without clutter. Our interface is designed for
               quick access to swell conditions, forecasts, tides & well known surf spot specific info.
             </Typography>
             

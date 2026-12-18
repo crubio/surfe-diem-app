@@ -24,23 +24,24 @@ interface HeroSectionProps {
   frameRef?: Ref<HTMLDivElement>;
 }
 
-const ACCENT_NOW = (
+const ACCENT = (
   <Box component="span" sx={{ fontStyle: 'italic', color: '#6aebf5' }}>
-    {' '}now?
+    {' '}forecasts
   </Box>
 );
 
+/** Same words as the static H1 that prerender writes for the home page */
 const DEFAULT_HEADING = (
   <>
-    What's the surf{' '} <br />like
-    {ACCENT_NOW}
+    Free surf reports{' '} <br />&amp;
+    {ACCENT}
   </>
 );
 
 const COMPACT_HEADING = (
   <>
-    What's the surf like
-    {ACCENT_NOW}
+    Free surf reports &amp;
+    {ACCENT}
   </>
 );
 

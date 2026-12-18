@@ -7,6 +7,7 @@ import {
   NEARBY_TEXT,
   NEARBY_SPOTS_LIMIT,
   NEARBY_BUOYS_LIMIT,
+  FEATURED_SPOT_SLUGS,
   buoyLabel,
   buoyPath,
   spotPath,
@@ -130,3 +131,46 @@ export const spotsIndexBody = (spots) => {
     .join('');
   return page(`<h1>Surf Spots</h1><p class="sd-muted">${spots.length} spots across all regions</p>${sections}`);
 };
+
+const link = (href, label) => `<a href="${escapeHtml(href)}">${escapeHtml(label)}</a>`;
+
+/** Home page: H1 and intro, links to /spots and /map, and the featured spots present in `spots` */
+export const homeBody = (spots) => {
+  const bySlug = new Map(spots.filter((s) => s.slug).map((s) => [s.slug, s]));
+  const featured = FEATURED_SPOT_SLUGS.map((slug) => bySlug.get(slug)).filter(Boolean);
+  return page(
+    '<h1>Free surf reports &amp; forecasts</h1>' +
+      '<p>Surfe Diem provides a free surf report and surf forecast for about 2,000 surf spots, with live data from about 400 NOAA buoys. ' +
+      'Forecasts and buoy readings come from the National Weather Service and NOAA. No ads, no signup, no login.</p>' +
+      `<p>${link('/spots', 'Browse all surf spots')} · ${link('/map', 'Explore the map')}</p>` +
+      (featured.length
+        ? `<section><h2>Popular surf spots</h2><ul>${featured
+            .map((s) => `<li>${link(`/${spotPath(s)}`, cleanName(s.name))}</li>`)
+            .join('')}</ul></section>`
+        : '')
+  );
+};
+
+/** About page; mirrors the heading, mission, "why" and data-source text of src/pages/about.tsx */
+export const aboutBody = () =>
+  page(
+    '<h1>About Surfe Diem</h1>' +
+      '<p>Free surf reports and current conditions — no ads, no signup, no login.</p>' +
+      `<p>${link('/spots', 'Surf spots')} · ${link('/map', 'Explore')}</p>` +
+      '<section><h2>Our mission</h2><p>Surfe Diem is dedicated to providing real-time surf conditions, forecasts, and spot information. ' +
+      'Always free - no ads, no signup, no login.</p></section>' +
+      '<section><h2>Why Surfe Diem?</h2><p>We focus on providing clean, reliable data without clutter. Our interface is designed for ' +
+      'quick access to swell conditions, forecasts, tides &amp; well known surf spot specific info.</p></section>' +
+      '<section><h2>Data sources</h2><ul>' +
+      '<li><a href="https://www.ndbc.noaa.gov/" rel="noopener">NOAA National Data Buoy Center (NDBC)</a></li>' +
+      '<li><a href="https://www.weather.gov/" rel="noopener">National Weather Service (NWS)</a></li>' +
+      '<li><a href="https://openweathermap.org/" rel="noopener">OpenWeatherMap API</a></li>' +
+      '<li>Community-contributed spot data</li></ul></section>'
+  );
+
+/** Map page; mirrors the visible header of src/pages/map.tsx (the map itself is client-only) */
+export const mapBody = () =>
+  page(
+    '<p class="sd-muted">Buoys and Surf spots</p><h1>Explore</h1>' +
+      `<p>${link('/spots', 'Browse all surf spots')} · ${link('/', 'Home')}</p>`
+  );

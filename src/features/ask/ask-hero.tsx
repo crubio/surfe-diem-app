@@ -144,7 +144,7 @@ export const AskHero: React.FC<{ image: string }> = ({ image }) => {
       {/* The h1 collapses out of sight but stays in the accessibility tree, so the page keeps its heading. */}
       <Collapse in={!open} timeout={collapseTimeout(open)} sx={{ ...collapseSx, '&.MuiCollapse-hidden': { visibility: 'visible' } }}>
         <Box component="h1" sx={headingSx}>
-          What's the surf like <Box component="span" sx={{ fontStyle: 'italic', color: '#6aebf5' }}>now?</Box>
+          Free surf reports &amp; <Box component="span" sx={{ fontStyle: 'italic', color: '#6aebf5' }}>forecasts</Box>
         </Box>
       </Collapse>
       <Collapse in={!open} timeout={collapseTimeout(open)} sx={collapseSx}>

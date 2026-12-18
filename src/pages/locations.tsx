@@ -1,11 +1,10 @@
-import { getLatestObservation, getLocation } from "@features/locations/api/locations"
+import { getLatestObservation, getLocation, getSurfSpotClosest } from "@features/locations/api/locations"
 import { Box, Button, Chip, Divider, Paper, Typography, useTheme } from "@mui/material"
 import { useQuery } from "@tanstack/react-query"
-import { SEO, BuoyStructuredData, PageContainer } from "components"
+import { SEO, BuoyStructuredData, PageContainer, StaticFallback } from "components"
 import { useParams } from "react-router-dom"
 import { formatLatLong } from "utils/common"
 import { formatReadingAge } from "utils/timezone"
-import ErrorPage from "./error"
 import { LazySingleMap } from "@features/maps/lazy-single-map"
 import { MetricTile } from "components/common/metric-tile"
 import { useFavorites } from "providers/favorites-provider"
@@ -28,7 +27,8 @@ const LocationsPage = () => {
 
   const { data: locationData, isError: isLocationError, error } = useQuery({
     queryKey: ['location', locationId],
-    queryFn: () => getLocation(locationId)
+    queryFn: () => getLocation(locationId),
+    retry: 2,
   });
 
   const { data: latestObservationData, isPending: isLatestObsvLoading } = useQuery({
@@ -39,6 +39,24 @@ const LocationsPage = () => {
 
   const latLong = formatLatLong(locationData?.location || "")
   const { data: closestSpots } = useNearbySpots(latLong[0] || undefined, latLong[1] || undefined)
+
+  // Buoys with no spots within the nearby radius are noindex (the build applies
+  // the same rule). useNearbySpots swallows errors into [], so use a separate
+  // query that surfaces them: only a definite "no spots" noindexes. The API
+  // answers 404 when no spot is within range, so a 404 means "none"; any other
+  // error leaves the page indexable.
+  const { data: spotsForIndexing, isSuccess: spotsLoaded } = useQuery({
+    queryKey: ['buoy_index_spots', latLong[0], latLong[1]],
+    queryFn: () =>
+      getSurfSpotClosest(latLong[0], latLong[1]).catch((err: unknown) => {
+        const status = (err as { response?: { status?: number } })?.response?.status
+        if (status === 404) return []
+        throw err
+      }),
+    enabled: !!latLong[0] && !!latLong[1],
+    staleTime: 5 * 60 * 1000,
+  })
+  const noSpotsNearby = spotsLoaded && (spotsForIndexing?.length ?? 0) === 0
 
   const latestReading = Object.assign({}, ...(latestObservationData ?? []));
   // observed_at and is_stale are on the first entry
@@ -78,17 +96,11 @@ const LocationsPage = () => {
     <>
       {locationData && (
         <>
-          <SEO {...buoyMeta(locationData)} />
-          <BuoyStructuredData
-            name={locationData.name}
-            description={locationData.description || `Weather buoy providing real-time surf conditions`}
-            location={locationData.location || ''}
-            url={`https://surfe-diem.com/location/${locationData.location_id}`}
-            buoyUrl={locationData.url}
-          />
+          <SEO {...buoyMeta(locationData)} noindex={noSpotsNearby} />
+          <BuoyStructuredData buoy={{ ...locationData, latitude: latLong[0], longitude: latLong[1] }} />
         </>
       )}
-      {isLocationError ? <ErrorPage error={error} /> : (
+      {isLocationError ? <StaticFallback error={error} /> : (
         <PageContainer maxWidth="XL" padding="MEDIUM" marginBottom={20}>
 
           {/* Page header */}

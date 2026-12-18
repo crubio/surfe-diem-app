@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { spotBody, buoyBody, spotsIndexBody, escapeHtml } from '../../../prerender-content.js';
+import { spotBody, buoyBody, spotsIndexBody, homeBody, escapeHtml } from '../../../prerender-content.js';
 
 const spot = (id, name, latitude, longitude, extra = {}) => ({
   id, name, slug: name.toLowerCase().replace(/\W+/g, '-'), subregion_name: 'Santa Cruz',
@@ -48,6 +48,16 @@ describe('prerendered bodies', () => {
     const html = spotsIndexBody(spots);
     expect(html).toContain('<h2>Santa Cruz</h2>');
     expect(html.match(/<a href="\/spot\//g)).toHaveLength(4);
+  });
+
+  it('lists only the featured spots present in the data, and no list when there are none', () => {
+    const html = homeBody([
+      spot(1, 'Mokuleia', 21.6, -158.1, { slug: 'mokuleia' }),
+      spot(2, 'Steamer Lane', 36.9, -122.0), // not featured
+    ]);
+    expect(html).toContain('<a href="/spot/mokuleia">Mokuleia</a>');
+    expect(html).not.toContain('Steamer Lane');
+    expect(homeBody([spot(2, 'Steamer Lane', 36.9, -122.0)])).not.toContain('Popular surf spots');
   });
 
   it('escapes HTML', () => {

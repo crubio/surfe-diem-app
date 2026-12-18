@@ -10,6 +10,7 @@ export const useSpotData = (spotId: string | undefined, isSlug = false) => {
     queryKey: [QUERY_KEYS.SPOTS, spotId, isSlug],
     queryFn: () => isSlug ? getSurfSpotBySlug(spotId!) : getSurfSpot(spotId!),
     enabled: !!spotId,
+    retry: 2,
   });
 };
 

@@ -35,9 +35,11 @@ Loosely follows [bulletproof react](https://github.com/alan2207/bulletproof-reac
 
 ## Running
 ```bash
-yarn install
-yarn dev
+npm ci
+npm run dev
 ```
+
+The project uses npm (`package-lock.json`); don't add a `yarn.lock`.
 
 See also the package.json file for additional scripts.
 

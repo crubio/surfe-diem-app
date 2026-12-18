@@ -1,3 +1,5 @@
+// Must be first: captures the prerendered #root HTML before createRoot replaces it
+import './utils/static-content'
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';

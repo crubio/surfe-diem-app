@@ -72,7 +72,7 @@ describe('home hero, whole flow', () => {
     askHandler = live.response;
     renderHero();
 
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent("What's the surf like now?");
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Free surf reports & forecasts');
     const input = typeAndSend(QUESTION);
 
     // Thinking: the button is Stop, the answer region is busy, the first step is listed.

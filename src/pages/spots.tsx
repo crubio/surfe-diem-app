@@ -84,7 +84,7 @@ const SpotsPage = () => {
               Browse
             </Typography>
             <Typography
-              component="h1"
+              component="h2"
               sx={{
                 fontFamily: '"Bricolage Grotesque", Inter, sans-serif',
                 fontWeight: 700,
