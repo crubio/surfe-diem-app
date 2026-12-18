@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { API_URL } from 'config';
+import { apiUrl } from 'config';
 import { API_ROUTES } from 'utils/routing';
 import { ASK_BUILD_ENABLED } from './ask-config';
 
@@ -36,7 +36,7 @@ const writeCached = (enabled: boolean) => {
 const fetchAskStatus = async (): Promise<boolean> => {
   const epoch = recheckEpoch;
   try {
-    const res = await fetch(`${API_URL ?? ''}${API_ROUTES.ASK_STATUS}`, bypassCacheUntil > Date.now() ? { cache: 'no-store' } : undefined);
+    const res = await fetch(apiUrl(API_ROUTES.ASK_STATUS), bypassCacheUntil > Date.now() ? { cache: 'no-store' } : undefined);
     if (res.ok) {
       const enabled = (await res.json())?.enabled === true;
       if (epoch !== recheckEpoch) return readCached();

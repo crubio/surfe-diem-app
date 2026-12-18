@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { API_URL } from 'config';
+import { apiUrl } from 'config';
 import { API_ROUTES } from 'utils/routing';
 import { parseSSE } from './sse';
 import { AskError, AskPhase, AskSources, EMPTY_SOURCES } from './types';
@@ -20,7 +20,7 @@ export interface UseAskResult {
   reset: () => void;
 }
 
-const ASK_URL = `${API_URL ?? ''}${API_ROUTES.ASK}`;
+const ASK_URL = apiUrl(API_ROUTES.ASK);
 
 /** Maps an `error` event's code to a UI kind; unknown codes ask the user to rephrase. */
 const kindForErrorEvent = (code: string): AskError['kind'] =>
