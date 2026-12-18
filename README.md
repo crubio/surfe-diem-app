@@ -44,6 +44,18 @@ See also the package.json file for additional scripts.
 ## Setup
 Best to setup the [API](https://github.com/crubio/surfe-diem-api) locally first
 
+### Testing against another API host (dev proxy)
+To run the app against the production API (for example to try Ask, which the production API
+only accepts from the site's own origins), start the dev server with `DEV_API_PROXY`:
+
+```bash
+DEV_API_PROXY=https://api.surfe-diem.com npm run dev
+```
+
+`vite dev` then forwards `/api` and `/tide-explorer-api` to that host and the app calls them
+same-origin, ignoring `VITE_API_BASE_URL`. Builds ignore `DEV_API_PROXY`. Each Ask question is
+a real, billed call and counts against your IP's limit (5 a minute, 60 a day).
+
 ## Documentation
 - [Surf Condition Criteria](./docs/surf-condition-criteria.md) - Scoring algorithm and condition assessment
 - [Home Page Variations](./home-page-variations.md) - A/B testing strategy and variations

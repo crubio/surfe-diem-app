@@ -6,6 +6,7 @@
 - ✅ ~~Favorites spots/buoys~~ *(Completed)*
 - ✅ ~~A/B Testing Homepage Variations~~ *(Completed)*
 - ✅ ~~Current Conditions Dashboard~~ *(Completed)*
+- 🤖 **Ask in the home hero** - Plain-language surf questions answered from live data *(Built, awaiting deploy)*
 - 🔔 **Push notifications** - Real-time alerts for conditions
 - 📱 **Mobile optimization** - Better mobile experience
 

@@ -15,6 +15,8 @@ import { SearchQueryParams } from '../locations/types';
 import { toast } from 'react-toastify';
 import { useUserLocation } from '../../stores/geolocation-store';
 import { useColorMode } from '../../providers/theme-provider';
+import { useLocation } from 'react-router-dom';
+import { useAskStatus, useAskRequestStore, looksLikeQuestion } from '../ask';
 import { ChangeLocationModal } from '@features/geocoding/components/change-location';
 
 export default function SearchAppBar() {
@@ -23,6 +25,9 @@ export default function SearchAppBar() {
   const { mode, toggleColorMode } = useColorMode();
 
   const {location} = useUserLocation();
+  const { pathname } = useLocation();
+  const { enabled: askEnabled } = useAskStatus();
+  const submitAsk = useAskRequestStore((s) => s.submit);
   const [locationModalOpen, setLocationModalOpen] = useState(false);
   
   const notify = () => toast("No results found", {});
@@ -89,6 +94,13 @@ export default function SearchAppBar() {
   const handleSubmit = (e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     if (e.key === "Enter" && e.currentTarget.value.trim() !== '') {
       const query = e.currentTarget.value
+      // On the home page with Ask on, a question goes to the hero box instead of spot search.
+      if (askEnabled && pathname === '/' && looksLikeQuestion(query)) {
+        submitAsk(query.trim())
+        e.currentTarget.value = ''
+        window.scrollTo?.({ top: 0 })
+        return
+      }
       setSearchQuery({q: query, limit: 10})
       setQueryId(random(1, 1000))
     }

@@ -19,8 +19,7 @@ import { getDisplaySwell, formatSwellPower, getSwellPowerBand } from "utils/swel
 import { SwellPowerInfo, getBatchConditions } from "@features/conditions";
 import { useCurrentTide } from "hooks";
 import { getSwellQualityDescription, getSwellDirectionText, getSwellHeightColor, formatSwellHeight, formatSwellPeriod } from "utils/swell";
-import HeroSection from "components/common/hero";
-import HeroWidget from "components/common/hero-widget";
+import { AskHero } from "@features/ask";
 import DashboardCard from "@features/cards/dashboard-card";
 import SearchCard from "@features/cards/search-select";
 import { DashboardGrid, GRID_CONFIGS } from "@features/dashboard";
@@ -211,39 +210,7 @@ const DashboardHome = () => {
       </Helmet>
       
       {/* Hero Section */}
-      <HeroSection
-        image={sharks}
-        widget={
-          bestConditions && cleanestConditions && closestSpotData && currentTideValue != null ? (
-          <HeroWidget
-            rows={[
-              {
-                label: 'Best right now',
-                spot: bestConditions?.spot,
-                value: bestConditions?.waveHeight ?? '—',
-                score: bestConditions?.score,
-              },
-              {
-                label: 'Cleanest',
-                spot: cleanestConditions?.spot,
-                value: cleanestConditions?.waveHeight ?? '—',
-                score: cleanestConditions?.score,
-              },
-              {
-                label: 'Closest to you',
-                spot: closestSpotData?.spot,
-                value: closestSpotData?.waveHeight ?? '—',
-                score: closestSpotData?.score,
-              },
-              {
-                label: 'Current tide',
-                value: currentTideValue != null ? `${currentTideValue.toFixed(1)}ft` : '—',
-              },
-            ]}
-          />
-          ) : null
-        }
-      />
+      <AskHero image={sharks} />
 
       <PageContainer
         maxWidth="XL"
