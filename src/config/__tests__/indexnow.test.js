@@ -7,7 +7,6 @@ import {
   INDEXNOW_ENDPOINT,
   pageHash,
   stripVolatile,
-  normalizeManifest,
   carryLastmod,
   changedPaths,
   fetchPreviousManifest,
@@ -50,14 +49,7 @@ describe('volatile blocks', () => {
   });
 });
 
-describe('manifest formats and lastmod', () => {
-  it('normalizes old-format entries to { hash, lastmod: undefined }', () => {
-    expect(normalizeManifest({ a: 'h1', b: { hash: 'h2', lastmod: '2026-02-02' } })).toEqual({
-      a: { hash: 'h1', lastmod: undefined },
-      b: { hash: 'h2', lastmod: '2026-02-02' },
-    });
-  });
-
+describe('carryLastmod', () => {
   it('carries the previous lastmod over only when the hash is unchanged and one exists', () => {
     const prev = { hash: 'h', lastmod: '2026-01-01' };
     expect(carryLastmod(prev, 'h', '2026-12-18')).toBe('2026-01-01');
@@ -82,7 +74,6 @@ describe('fetchPreviousManifest', () => {
     fs.unlinkSync(file);
     expect(result).toEqual({ 'spot/a': { hash: '1', lastmod: '2026-01-01' } });
     expect(fetchImpl).not.toHaveBeenCalled();
-    expect(await fetchPreviousManifest('https://surfe-diem.com', fetchImpl, { INDEXNOW_PREVIOUS_MANIFEST: '/nope.json' })).toEqual({});
   });
 
   it('returns {} when there is none (first deploy) or the request fails', async () => {

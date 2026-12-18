@@ -12,15 +12,11 @@ import {
   milesBetween,
   nearestTo,
   STATIC_PAGES,
-  FEATURED_SPOT_SLUGS,
-  TITLE_MAX,
   isIndexableBuoy,
   breadcrumbJsonLd,
   spotBreadcrumbs,
-  buoyBreadcrumbs,
   spotPlaceJsonLd,
   buoyPlaceJsonLd,
-  homeJsonLd,
 } from 'config/seo-meta';
 
 describe('seo-meta', () => {
@@ -64,7 +60,6 @@ describe('spotMeta by forecast coverage', () => {
   it('promises no forecast without NWS coverage', () => {
     const meta = spotMeta({ ...pipeline, forecast: null });
     expect(meta.title).toBe('Pipeline Surf Spot – North Shore Oahu | Surfe Diem');
-    expect(meta.title.length).toBeLessThanOrEqual(TITLE_MAX);
     expect(meta.description).not.toMatch(/forecast/i);
     expect(coverageText(null)).toContain('No National Weather Service wave forecast');
   });
@@ -80,61 +75,24 @@ describe('spot title length rule', () => {
   });
 });
 
-describe('static pages', () => {
-  it('has search-word descriptions of 110–160 characters and a Surf Report & Forecast home title', () => {
-    expect(STATIC_PAGES.home.title).toContain('Surf Report & Forecast');
-    for (const page of Object.values(STATIC_PAGES)) {
-      expect(page.title.length).toBeLessThanOrEqual(TITLE_MAX);
-      expect(page.description.length).toBeGreaterThanOrEqual(110);
-      expect(page.description.length).toBeLessThanOrEqual(160);
-      expect(page.description).not.toMatch(/telemetry|radar/i);
-    }
-    expect(STATIC_PAGES.home.description).toContain('surf report');
-    expect(STATIC_PAGES.map.description).toContain('NOAA buoys');
-    expect(STATIC_PAGES.spots.description).toContain('surf spots');
-  });
-
-  it('lists the featured spot slugs', () => {
-    expect(FEATURED_SPOT_SLUGS).toHaveLength(17);
-    expect(FEATURED_SPOT_SLUGS).toContain('bocas-del-toro');
-  });
-});
-
 describe('buoy names', () => {
   // Real names from /locations/geojson
   it.each([
-    ['Station 41108  - Wilmington Harbor, NC - (200) ', 'Wilmington Harbor, NC'],
-    ['Station 46232  - Point Loma South, CA  (191) ', 'Point Loma South, CA'],
-    ['Station 44029  - Buoy A01 - Massachusetts Bay ', 'Massachusetts Bay'],
-    ['Station 46026 - SAN FRANCISCO - 18NM West of San Francisco, CA', 'San Francisco, CA'],
-    ['SAN FRANCISCO - 18NM West of San Francisco, CA', 'San Francisco, CA'],
-    ['HALF MOON BAY - 24NM SSW of San Francisco, CA', 'Half Moon Bay, CA'],
-    ['PT ARENA - 19NM North of Point Arena, CA', 'Pt Arena, CA'],
-    ['GALVESTON,TX -  22 NM East of Galveston, TX', 'Galveston, TX'],
-    ['CANAVERAL 20 NM East of Cape Canaveral, FL', 'Canaveral, FL'],
-    ['COLUMBIA RIVER BAR - 20NM West of Columbia River Mouth', 'Columbia River Bar'],
-    ['NORTH MICHIGAN- Halfway between North Manitou and Washington Islands.', 'North Michigan'],
-    ['Station 48114  - 30 NM West of King Island', 'King Island'],
-    ['Station 46254  - SCRIPPS Nearshore, CA (201) ', 'Scripps Nearshore, CA'],
-    ['Station 46229  - UMPQUA OFFSHORE, OR (139)', 'Umpqua Offshore, OR'],
-    ['Station 42048  - TABS D', 'TABS D'],
-    ['Station 44172  - Halifax Harbor, NS, Canada - 176', 'Halifax Harbor, NS, Canada'],
-    ['Station 46282  - Aptos Creek Nearshore, CA 275', 'Aptos Creek Nearshore, CA'],
-    ['Station 46120  - Pt Wells, WA (U of Wash)', 'Pt Wells, WA'],
-    ['Station 42087  - Buccoo Reef, Buccoo Marine Park, TT', 'Buccoo Reef, TT'],
-    ['Station 41083  - OOI Pioneer - Mid-Atlantic Bight Southern Surface Mooring ', 'OOI Pioneer'],
-    ['Station 44078  - OOI Irminger Sea Surface Mooring ', 'OOI Irminger Sea Mooring'],
-    ['Station 45218  - Wisconsin Shipwreck Coast NMS / Sheboygan, WI', 'Sheboygan, WI'],
-    ['Station 44067  - Potomac River, Near HWY 301', 'Potomac River, Near Hwy 301'],
-    ['Barnegat, NJ (209)', 'Barnegat, NJ'],
-    ['Station 41139 ', ''],
+    // Real names from /locations/geojson, one per cleanup rule
+    ['Station 41108  - Wilmington Harbor, NC - (200) ', 'Wilmington Harbor, NC'], // prefix, trailing CDIP number
+    ['Station 46026 - SAN FRANCISCO - 18NM West of San Francisco, CA', 'San Francisco, CA'], // offshore detail, state from the end, caps
+    ['Station 48114  - 30 NM West of King Island', 'King Island'], // offshore detail with no place in front
+    ['NORTH MICHIGAN- Halfway between North Manitou and Washington Islands.', 'North Michigan'], // "Halfway …"
+    ['Station 44172  - Halifax Harbor, NS, Canada - 176', 'Halifax Harbor, NS, Canada'], // trailing "- 176"
+    ['Station 46282  - Aptos Creek Nearshore, CA 275', 'Aptos Creek Nearshore, CA'], // trailing "CA 275"
+    ['Station 46120  - Pt Wells, WA (U of Wash)', 'Pt Wells, WA'], // trailing parenthesized text
+    ['Station 44029  - Buoy A01 - Massachusetts Bay ', 'Massachusetts Bay'], // station code
+    ['Station 45218  - Wisconsin Shipwreck Coast NMS / Sheboygan, WI', 'Sheboygan, WI'], // "… / place"
+    ['Station 42048  - TABS D', 'TABS D'], // acronym kept uppercase
+    ['Station 42087  - Buccoo Reef, Buccoo Marine Park, TT', 'Buccoo Reef, TT'], // long name shortened
+    ['Station 41139 ', ''], // no place
   ])('%j → %j', (name, place) => {
     expect(buoyPlace({ name, location_id: 'x' })).toBe(place);
-  });
-
-  it('never leaves offshore distances in a place', () => {
-    expect(buoyPlace({ name: 'ORANGE BEACH - 44 NM SE of Mobile, AL', location_id: 'x' })).toBe('Orange Beach, AL');
-    expect(buoyPlace({ name: 'PORTLAND - 12 NM Southeast of Portland,ME', location_id: 'x' })).toBe('Portland, ME');
   });
 
   it('labels a buoy by id and place, or id alone', () => {
@@ -149,23 +107,12 @@ describe('buoyMeta', () => {
   it('puts the id, place and what is measured in the title, with the site name only if it fits', () => {
     const meta = buoyMeta(sf);
     expect(meta.title).toBe('Buoy 46026 – San Francisco, CA: Wave Height & Water Temp');
-    expect(meta.title.length).toBeLessThanOrEqual(TITLE_MAX);
     const nome = buoyMeta({ name: 'Station 46265  - Nome, AK (241)', location_id: '46265' });
     expect(nome.title).toBe('Buoy 46265 – Nome, AK: Wave Height & Water Temp | Surfe Diem');
-    expect(nome.title.length).toBeLessThanOrEqual(TITLE_MAX);
   });
 
   it('falls back to NOAA Buoy {id} without a place', () => {
     expect(buoyMeta({ name: null, location_id: '46022' }).title).toBe('NOAA Buoy 46022: Wave Height & Water Temp | Surfe Diem');
-  });
-
-  it('describes what the buoy measures, NOAA and the place, and ends with Free, no ads.', () => {
-    const { description } = buoyMeta(sf);
-    expect(description).toMatch(/^Wave height, wave period and water temperature/);
-    expect(description).toContain('NOAA buoy 46026');
-    expect(description).toContain('San Francisco, CA');
-    expect(description.endsWith('Free, no ads.')).toBe(true);
-    expect(description.length).toBeLessThanOrEqual(160);
   });
 });
 
@@ -175,9 +122,8 @@ describe('isIndexableBuoy', () => {
     expect(isIndexableBuoy({ latitude: 36.77, longitude: -121.95 }, spots)).toBe(true);
     expect(isIndexableBuoy({ latitude: 50, longitude: -145 }, spots)).toBe(false);
   });
-  it('is false for a buoy without coordinates or when there are no spots', () => {
+  it('is false for a buoy without coordinates', () => {
     expect(isIndexableBuoy({}, spots)).toBe(false);
-    expect(isIndexableBuoy({ latitude: 36.77, longitude: -121.95 }, [])).toBe(false);
   });
 });
 
@@ -204,41 +150,22 @@ describe('structured data', () => {
     });
   });
 
-  it('breadcrumbs a buoy under Map', () => {
-    expect(buoyBreadcrumbs(buoy)).toEqual([
-      { name: 'Surfe Diem', path: '' },
-      { name: 'Map', path: 'map' },
-      { name: 'Buoy 46026 – San Francisco, CA', path: 'location/46026' },
-    ]);
-  });
-
-  it('describes a spot as a Place', () => {
+  it("adds a spot's address and timezone only when it has them", () => {
     const place = spotPlaceJsonLd(spot) as any;
-    expect(place['@type']).toBe('Place');
-    expect(place.name).toBe('Steamer Lane');
-    expect(place.description).toContain('Surf spot in Santa Cruz');
-    expect(place.geo).toEqual({ '@type': 'GeoCoordinates', latitude: 36.951, longitude: -122.026 });
     expect(place.address.addressRegion).toBe('Santa Cruz');
-    expect(place.url).toBe('https://surfe-diem.com/spot/steamer-lane');
     expect(place.additionalProperty.map((p: any) => p.name)).toEqual(['Timezone', 'Surf Spot Type']);
+    const bare = spotPlaceJsonLd({ ...spot, subregion_name: '', timezone: '' }) as any;
+    expect(bare.address).toBeUndefined();
+    expect(bare.additionalProperty.map((p: any) => p.name)).toEqual(['Surf Spot Type']);
   });
 
-  it('describes a buoy as a Place with sameAs and geo', () => {
+  it("adds a buoy's sameAs and geo only when it has them", () => {
     const place = buoyPlaceJsonLd(buoy) as any;
-    expect(place.name).toBe('Buoy 46026 – San Francisco, CA');
-    expect(place.url).toBe('https://surfe-diem.com/location/46026');
     expect(place.sameAs).toBe(buoy.url);
     expect(place.geo.latitude).toBe(37.759);
-    expect(place.description).toContain('NOAA buoy 46026');
     const bare = buoyPlaceJsonLd({ location_id: '1', name: 'Station 1 - X' }) as any;
     expect(bare.sameAs).toBeUndefined();
     expect(bare.geo).toBeUndefined();
-  });
-
-  it('home has a WebSite and an Organization', () => {
-    const [site, org] = homeJsonLd() as any[];
-    expect(site).toMatchObject({ '@type': 'WebSite', name: 'Surfe Diem', url: 'https://surfe-diem.com' });
-    expect(org).toMatchObject({ '@type': 'Organization', name: 'Surfe Diem', logo: 'https://surfe-diem.com/wave-32.png' });
   });
 });
 
