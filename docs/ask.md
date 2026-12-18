@@ -186,7 +186,7 @@ App (`surfe-diem-app`):
   `use-ask.ts` and `sse.ts` (request and stream parsing), `use-ask-status.ts`
   (`/ask/status` check), `ask-answer.tsx`, `ask-input.tsx`, `markdown.tsx`
   (limited markdown and the link filter `isSafeUrl`), `is-question.ts`,
-  `ask-store.ts` (header handoff), `ask-analytics.ts`, `ask-config.ts`.
+  `ask-store.ts` (header handoff), `ask-config.ts`.
 - `src/features/header/index.tsx`: the header search sends questions to the
   hero. `src/components/common/hero.tsx` is shorter; `hero-widget.tsx` is removed.
 - Hero height is 440px on sm and wider; on phones it grows to fit its content.

@@ -10,4 +10,3 @@ export * from './use-ask-status';
 export * from './is-question';
 export * from './ask-store';
 export * from './ask-hero';
-export * from './ask-analytics';

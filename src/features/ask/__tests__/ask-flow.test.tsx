@@ -30,7 +30,6 @@ const liveStream = () => {
 
 let statusEnabled: boolean;
 let askHandler: () => Response;
-const gtag = vi.fn();
 
 const renderHero = () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -51,14 +50,10 @@ const typeAndSend = (text: string) => {
   return input;
 };
 
-const trackedEvents = () => gtag.mock.calls.filter((c) => c[0] === 'event' && c[1] === 'user_interaction').map((c) => c[2]);
-
 beforeEach(() => {
   localStorage.clear();
   localStorage.setItem(ASK_STATUS_STORAGE_KEY, 'true');
   statusEnabled = true;
-  gtag.mockClear();
-  (window as any).gtag = gtag;
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string) =>
@@ -69,7 +64,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
-  delete (window as any).gtag;
 });
 
 describe('home hero, whole flow', () => {
@@ -114,27 +108,12 @@ describe('home hero, whole flow', () => {
     // The h1 stays in the accessibility tree while the answer is open.
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
 
-    fireEvent.click(spot);
-    fireEvent.click(screen.getByRole('link', { name: 'Lane cam' }));
-
     // New question: input emptied and focused, example chips back.
     fireEvent.click(screen.getByRole('button', { name: 'New question' }));
     expect(input.value).toBe('');
     expect(input).toHaveFocus();
     await waitFor(() => expect(screen.queryByText('4-6 ft')).toBeNull());
     expect(screen.getByRole('button', { name: ASK_EXAMPLES[0] })).toBeInTheDocument();
-
-    // Analytics: outcomes only, never the question text.
-    expect(trackedEvents()).toEqual([
-      { variation: 'ask', interaction_type: 'ask_submitted', length_bucket: 'medium' },
-      { variation: 'ask', interaction_type: 'ask_answered', tool_count: 2, truncated: false },
-      { variation: 'ask', interaction_type: 'ask_source_clicked', kind: 'spot' },
-      { variation: 'ask', interaction_type: 'ask_source_clicked', kind: 'cam' },
-    ]);
-    const everything = JSON.stringify(gtag.mock.calls) + (localStorage.getItem('surfe-diem-analytics') ?? '');
-    expect(everything).not.toContain('Steamer');
-    expect(everything).not.toContain('swell');
-    expect(everything).not.toContain('4-6 ft');
   });
 
   it('on a 503 shows the offline message, re-checks the status and falls back to the plain hero', async () => {
@@ -150,7 +129,6 @@ describe('home hero, whole flow', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Surf spots' })).toBeInTheDocument());
     expect(screen.queryByPlaceholderText(ASK_PLACEHOLDER)).toBeNull();
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
-    expect(trackedEvents()).toContainEqual({ variation: 'ask', interaction_type: 'ask_error', kind: 'offline' });
   });
 });
 

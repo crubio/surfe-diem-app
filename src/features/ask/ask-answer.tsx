@@ -5,7 +5,6 @@ import { keyframes } from '@mui/system';
 import { goToBuoyPage, goToSpotPage } from 'utils/routing';
 import { isSafeUrl, Markdown, toPlainText } from './markdown';
 import { AskTone, toneColors } from './tone';
-import type { AskSourceKind } from './ask-analytics';
 import { AskError, AskPhase, AskSources } from './types';
 
 const spin = keyframes`from{transform:rotate(0deg)}to{transform:rotate(360deg)}`;
@@ -30,7 +29,6 @@ export interface AskAnswerProps {
   examples?: string[];
   onPickExample?: (question: string) => void;
   onRetry?: () => void;
-  onSourceClick?: (kind: AskSourceKind) => void;
   /** Rendered inside the expanding box but outside the live region. */
   footer?: React.ReactNode;
 }
@@ -136,7 +134,6 @@ export const AskAnswer: React.FC<AskAnswerProps> = ({
   examples = [],
   onPickExample,
   onRetry,
-  onSourceClick,
   footer,
 }) => {
   const c = toneColors(tone);
@@ -243,21 +240,21 @@ export const AskAnswer: React.FC<AskAnswerProps> = ({
             <Box component="ul" aria-label="Sources" sx={{ listStyle: 'none', m: 0, p: 0, display: 'flex', flexWrap: 'wrap', gap: 1 }}>
               {sources.spots.map((s) => (
                 <li key={`spot-${s.id}`}>
-                  <Box component={RouterLink} to={goToSpotPage(s.id, s.slug ?? undefined)} onClick={() => onSourceClick?.('spot')} sx={chip}>
+                  <Box component={RouterLink} to={goToSpotPage(s.id, s.slug ?? undefined)} sx={chip}>
                     {s.name} spot page
                   </Box>
                 </li>
               ))}
               {sources.buoys.map((b) => (
                 <li key={`buoy-${b.station_id}`}>
-                  <Box component={RouterLink} to={goToBuoyPage(b.station_id)} onClick={() => onSourceClick?.('buoy')} sx={chip}>
+                  <Box component={RouterLink} to={goToBuoyPage(b.station_id)} sx={chip}>
                     {b.name ?? `Buoy ${b.station_id}`}
                   </Box>
                 </li>
               ))}
               {cams.map((cam) => (
                 <li key={`cam-${cam.slug}`}>
-                  <Box component="a" href={cam.url} target="_blank" rel="noopener noreferrer" onClick={() => onSourceClick?.('cam')} sx={chip}>
+                  <Box component="a" href={cam.url} target="_blank" rel="noopener noreferrer" sx={chip}>
                     {cam.name} cam
                   </Box>
                 </li>

@@ -7,7 +7,6 @@ import { AskAnswer } from './ask-answer';
 import { useAsk } from './use-ask';
 import { useAskStatus } from './use-ask-status';
 import { useAskRequestStore } from './ask-store';
-import { trackAskAnswered, trackAskError, trackAskExampleClicked, trackAskSourceClicked, trackAskSubmitted } from './ask-analytics';
 
 export const ASK_PLACEHOLDER = "How's Steamer Lane this evening?";
 export const ASK_EXAMPLES = [
@@ -72,7 +71,6 @@ export const AskHero: React.FC<{ image: string }> = ({ image }) => {
     if (frameRef.current) setHold(frameRef.current.getBoundingClientRect().height);
     setValue(q);
     setOpen(true);
-    trackAskSubmitted(q.trim().length);
     void ask.ask(q);
   };
 
@@ -81,8 +79,6 @@ export const AskHero: React.FC<{ image: string }> = ({ image }) => {
 
   const pickExample = (q: string) => {
     refocus.current = true;
-    const index = ASK_EXAMPLES.indexOf(q);
-    if (index >= 0) trackAskExampleClicked(index);
     send(q);
   };
 
@@ -106,13 +102,7 @@ export const AskHero: React.FC<{ image: string }> = ({ image }) => {
     if (offline) recheck();
   }, [offline, recheck]);
 
-  // Outcomes only; the question text is never sent.
-  const { phase, error, toolsUsed, truncated } = ask;
-  useEffect(() => {
-    if (phase === 'done') trackAskAnswered(toolsUsed.length, truncated);
-    else if (phase === 'error' && error) trackAskError(error.kind);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase]);
+  const { phase } = ask;
 
   // Escape stops a question that is still being answered, wherever focus is.
   const busy = phase === 'thinking' || phase === 'streaming';
@@ -201,7 +191,6 @@ export const AskHero: React.FC<{ image: string }> = ({ image }) => {
             tone="dark"
             examples={ASK_EXAMPLES}
             onPickExample={pickExample}
-            onSourceClick={trackAskSourceClicked}
             onRetry={() => {
               refocus.current = true;
               if (ask.question) send(ask.question);
