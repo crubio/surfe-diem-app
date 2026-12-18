@@ -64,7 +64,7 @@ describe('AskHero', () => {
     localStorage.setItem(ASK_STATUS_STORAGE_KEY, 'true');
     mockApi(true);
     render(<AskHero image="x.jpg" />, { wrapper });
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent("What's the surf like now?");
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Free surf reports & forecasts');
     expect(screen.getByPlaceholderText("How's Steamer Lane this evening?")).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Best spot near me right now?' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Browse surf spots' })).toHaveAttribute('href', '/spots');

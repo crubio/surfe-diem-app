@@ -27,7 +27,7 @@ import { useGeolocationStore, useUserLocation } from "../stores/geolocation-stor
 import { metersToFeet } from "utils/nws-parser";
 import { formatTemperature } from "utils/formatting";
 import { getWaterTempQualityDescription, getWaterTempColor, getWaterTempComfortLevel } from "utils/water-temp";
-import { STATIC_PAGES } from "config/seo-meta";
+import { STATIC_PAGES, homeJsonLd } from "config/seo-meta";
 
 
 /** "8 mph wind", or undefined when there's no reading so the card omits the line. */
@@ -198,15 +198,9 @@ const DashboardHome = () => {
     <>
       <SEO {...STATIC_PAGES.home} />
       <Helmet>
-        <script type="application/ld+json">
-          {JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "WebSite",
-            "name": "Surfe Diem",
-            "description": "Real-time surf conditions and current forecasts",
-            "url": "https://surfe-diem.com"
-          })}
-        </script>
+        {homeJsonLd().map((item, i) => (
+          <script key={i} type="application/ld+json">{JSON.stringify(item)}</script>
+        ))}
       </Helmet>
       
       {/* Hero Section */}

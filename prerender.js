@@ -9,10 +9,17 @@ import {
   buoyMeta,
   spotPath,
   canonicalUrl,
+  isIndexableBuoy,
+  spotPlaceJsonLd,
+  spotBreadcrumbs,
+  buoyPlaceJsonLd,
+  buoyBreadcrumbs,
+  breadcrumbJsonLd,
+  homeJsonLd,
   SITE_URL as BASE_URL,
 } from './src/config/seo-meta.js';
-import { escapeHtml, spotBody, buoyBody, spotsIndexBody } from './prerender-content.js';
-import { MANIFEST_FILE, pageHash, changedPaths, fetchPreviousManifest, submitUrls } from './indexnow.js';
+import { escapeHtml, spotBody, buoyBody, spotsIndexBody, homeBody, aboutBody, mapBody } from './prerender-content.js';
+import { MANIFEST_FILE, pageHash, changedPaths, carryLastmod, fetchPreviousManifest, submitUrls } from './indexnow.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST_DIR = path.join(__dirname, 'dist');
@@ -26,9 +33,9 @@ const BUILD_DATE = new Date().toISOString().split('T')[0];
 
 /** Sitemap lastmod per static page; update a date only when that page's content changes */
 const STATIC_LASTMOD = {
-  home: '2026-12-17',
-  about: '2026-05-29',
-  map: '2026-05-29',
+  home: '2026-12-18',
+  about: '2026-12-18',
+  map: '2026-12-18',
   spots: '2026-10-10',
 };
 
@@ -54,8 +61,19 @@ const seoTags = (route) => {
     <meta name="twitter:card" content="summary_large_image" data-rh="true">
     <meta name="twitter:title" content="${title}" data-rh="true">
     <meta name="twitter:description" content="${desc}" data-rh="true">
-    <meta name="twitter:image" content="${DEFAULT_OG_IMAGE}" data-rh="true">`;
+    <meta name="twitter:image" content="${DEFAULT_OG_IMAGE}" data-rh="true">${
+      route.noindex ? '\n    <meta name="robots" content="noindex,follow" data-rh="true">' : ''
+    }`;
 };
+
+/** One JSON-LD script per object in route.jsonLd; `<` is escaped so the JSON can't close the script tag */
+const seoJsonLd = (route) =>
+  (route.jsonLd ?? [])
+    .map(
+      (data) =>
+        `\n    <script type="application/ld+json" data-rh="true">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`
+    )
+    .join('');
 
 /** Page that sends an old URL to `target`: instant meta refresh plus a canonical link */
 const redirectPage = (target) => {
@@ -82,8 +100,7 @@ const writePage = (routePath, html) => {
 };
 
 /** Submits pages changed since the live deploy. Never fails the build: problems are logged. */
-async function notifyIndexNow(manifest) {
-  const previous = await fetchPreviousManifest(BASE_URL);
+async function notifyIndexNow(previous, manifest) {
   const urls = changedPaths(previous, manifest).map(canonicalUrl);
   if (urls.length === 0) {
     console.log('IndexNow: no changed pages');
@@ -136,11 +153,36 @@ async function run() {
       latitude: Number(geometry.coordinates[1]),
     }));
 
-    const staticBodies = { spots: () => spotsIndexBody(spots) };
+    const staticBodies = {
+      home: () => homeBody(spots),
+      about: aboutBody,
+      map: mapBody,
+      spots: () => spotsIndexBody(spots),
+    };
+    const staticJsonLd = { home: homeJsonLd() };
+    // Buoys with no surf spot within range are thin pages: prerendered, but noindexed and left out of the sitemap
+    const noindexBuoys = new Set(buoys.filter(buoy => !isIndexableBuoy(buoy, spots)).map(buoy => buoy.location_id));
+    console.log(`Noindexing ${noindexBuoys.size} of ${buoys.length} buoys with no surf spot within range`);
     const allRoutes = [
-      ...Object.entries(STATIC_PAGES).map(([key, page]) => ({ ...page, lastmod: STATIC_LASTMOD[key], body: staticBodies[key] })),
-      ...spots.map(spot => ({ ...spotMeta(spot), lastmod: BUILD_DATE, body: () => spotBody(spot, spots, buoys) })),
-      ...buoys.map(buoy => ({ ...buoyMeta(buoy), lastmod: BUILD_DATE, body: () => buoyBody(buoy, spots) })),
+      ...Object.entries(STATIC_PAGES).map(([key, page]) => ({
+        ...page,
+        lastmod: STATIC_LASTMOD[key],
+        body: staticBodies[key],
+        jsonLd: staticJsonLd[key],
+      })),
+      ...spots.map(spot => ({
+        ...spotMeta(spot),
+        dynamicLastmod: true,
+        body: () => spotBody(spot, spots, buoys),
+        jsonLd: [spotPlaceJsonLd(spot), breadcrumbJsonLd(spotBreadcrumbs(spot))],
+      })),
+      ...buoys.map(buoy => ({
+        ...buoyMeta(buoy),
+        dynamicLastmod: true,
+        noindex: noindexBuoys.has(buoy.location_id),
+        body: () => buoyBody(buoy, spots),
+        jsonLd: [buoyPlaceJsonLd(buoy), breadcrumbJsonLd(buoyBreadcrumbs(buoy))],
+      })),
     ];
     // One route per path; duplicate spot rows can share a slug
     const seen = new Set();
@@ -150,14 +192,21 @@ async function run() {
     }
 
     console.log(`Compiling HTML shells for ${routes.length} routes...`);
+    // Previous deploy's manifest: lets unchanged pages keep their sitemap lastmod
+    const previous = await fetchPreviousManifest(BASE_URL);
     const manifest = {};
     for (const route of routes) {
       const body = route.body ? route.body() : '';
-      manifest[route.path] = pageHash(route.title, route.description, body);
+      // The noindex flag is part of the hash, so a page that flips to or from noindex counts as changed
+      const hash = pageHash(route.title, route.description, route.noindex ? `${body}\n<!--noindex-->` : body);
+      // Spot and buoy pages are regenerated every deploy, so only a content change moves lastmod
+      const lastmod = route.dynamicLastmod ? carryLastmod(previous[route.path], hash, BUILD_DATE) : route.lastmod;
+      manifest[route.path] = { hash, lastmod };
+      route.lastmod = lastmod;
       writePage(
         route.path,
         template
-          .replace('<head>', `<head>${seoTags(route)}`)
+          .replace('<head>', `<head>${seoTags(route)}${seoJsonLd(route)}`)
           .replace('<div id="root"></div>', `<div id="root">${body}</div>`)
       );
     }
@@ -182,7 +231,7 @@ async function run() {
     const sitemapEntries = [
       '<?xml version="1.0" encoding="UTF-8"?>',
       '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-      ...routes.map(route =>
+      ...routes.filter(route => !route.noindex).map(route =>
         `  <url>\n    <loc>${escapeHtml(canonicalUrl(route.path))}</loc>\n    <lastmod>${route.lastmod}</lastmod>\n  </url>`
       ),
       '</urlset>'
@@ -191,10 +240,11 @@ async function run() {
     fs.writeFileSync(path.join(DIST_DIR, 'sitemap.xml'), sitemapEntries);
     fs.writeFileSync(path.join(DIST_DIR, MANIFEST_FILE), JSON.stringify(manifest));
 
-    console.log(`SEO compilation complete. ${routes.length} routes pre-rendered, ${redirects.length} redirects. Sitemap written.`);
+    const sitemapCount = routes.filter(route => !route.noindex).length;
+    console.log(`SEO compilation complete. ${routes.length} routes pre-rendered, ${sitemapCount} in sitemap (${routes.length - sitemapCount} noindexed), ${redirects.length} redirects.`);
 
     if (INDEXNOW_ENABLED) {
-      await notifyIndexNow(manifest);
+      await notifyIndexNow(previous, manifest);
     }
   } catch (error) {
     console.error('Prerender failed:', error);

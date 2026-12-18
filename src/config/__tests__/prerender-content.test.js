@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { spotBody, buoyBody, spotsIndexBody, escapeHtml } from '../../../prerender-content.js';
+import { spotBody, buoyBody, spotsIndexBody, homeBody, aboutBody, mapBody, escapeHtml } from '../../../prerender-content.js';
 
 const spot = (id, name, latitude, longitude, extra = {}) => ({
   id, name, slug: name.toLowerCase().replace(/\W+/g, '-'), subregion_name: 'Santa Cruz',
@@ -48,6 +48,33 @@ describe('prerendered bodies', () => {
     const html = spotsIndexBody(spots);
     expect(html).toContain('<h2>Santa Cruz</h2>');
     expect(html.match(/<a href="\/spot\//g)).toHaveLength(4);
+  });
+
+  it('home page: H1, intro, links, and only featured spots present in the data', () => {
+    const html = homeBody([
+      spot(1, 'Mokuleia', 21.6, -158.1, { slug: 'mokuleia' }),
+      spot(2, 'Steamer Lane', 36.9, -122.0), // not featured
+      spot(3, 'Mission Beach', 32.7, -117.2, { slug: 'mission-beach' }),
+    ]);
+    expect(html).toContain('<h1>Free surf reports &amp; forecasts</h1>');
+    expect(html).toContain('href="/spots"');
+    expect(html).toContain('href="/map"');
+    expect(html).toContain('Popular surf spots');
+    expect(html).toContain('<a href="/spot/mokuleia">Mokuleia</a>');
+    expect(html).toContain('<a href="/spot/mission-beach">Mission Beach</a>');
+    expect(html).not.toContain('Steamer Lane');
+    expect(html).toMatch(/NOAA/);
+  });
+
+  it('home page omits the list when no featured spot exists', () => {
+    expect(homeBody([spot(2, 'Steamer Lane', 36.9, -122.0)])).not.toContain('Popular surf spots');
+  });
+
+  it('about and map pages mirror their visible headings', () => {
+    expect(aboutBody()).toContain('<h1>About Surfe Diem</h1>');
+    expect(aboutBody()).toContain('no ads, no signup, no login');
+    expect(mapBody()).toContain('<h1>Explore</h1>');
+    expect(mapBody()).toContain('href="/spots"');
   });
 
   it('escapes HTML', () => {

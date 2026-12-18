@@ -25,25 +25,50 @@ export const NEARBY_TEXT = {
 export const STATIC_PAGES = {
   home: {
     path: '',
-    title: 'Surfe Diem - Free Surf Conditions for the Community',
-    description: 'Real-time surf forecasting, ocean tracking tools, and live data telemetry.',
+    title: 'Surfe Diem – Free Surf Report & Forecast',
+    description:
+      'Free surf report and forecast for about 2,000 surf spots, plus live data from about 400 NOAA buoys. Data from NOAA and the NWS. No ads, no signup.',
   },
   about: {
     path: 'about',
     title: 'About Us | Surfe Diem',
-    description: 'Learn about the open-source community surf tools driving Surfe Diem.',
+    description:
+      'Surfe Diem gives surfers a free surf report, surf forecast and NOAA buoy data in one clean place, with no ads, no signup and no login.',
   },
   map: {
     path: 'map',
     title: 'Global Surf Spot & Buoy Map | Surfe Diem',
-    description: 'Interactive live radar tracking map for tracking global ocean swells.',
+    description:
+      'Interactive map of about 2,000 surf spots and 400 NOAA buoys. Find a surf spot, then open its free surf report, forecast and nearby buoy data.',
   },
   spots: {
     path: 'spots',
     title: 'Surf Spots | Surfe Diem',
-    description: 'Browse 2,000+ surf spots with real-time conditions, forecasts, and wave data.',
+    description:
+      'Browse about 2,000 surf spots by region and open a free surf report and surf forecast for each, with NOAA buoy data nearby. No ads, no signup.',
   },
 };
+
+/** Spots with the most Search impressions; linked from the home page body */
+export const FEATURED_SPOT_SLUGS = [
+  'bocas-del-toro',
+  'higgins-beach',
+  'popoyo-outer-reef',
+  'playa-el-rey',
+  'cocoa-beach-pier',
+  'mokuleia',
+  'four-mile',
+  'mizata',
+  'bahoruco',
+  'ventura-point',
+  'spanish-house',
+  'ala-moana-beach-park',
+  'oval-beach',
+  'mission-beach',
+  'grover-beach',
+  'barra-de-la-cruz',
+  'sombrio',
+];
 
 /** Collapses and trims whitespace ("Jug Handle State Beach " → "Jug Handle State Beach") */
 export const cleanName = (name) => String(name ?? '').replace(/\s+/g, ' ').trim();
@@ -78,31 +103,103 @@ const coverageFor = (forecast) => COVERAGE[forecast] ?? COVERAGE.none;
 
 export const coverageText = (forecast) => coverageFor(forecast).text;
 
+/** Longest title Google shows without truncating (roughly) */
+export const TITLE_MAX = 60;
+
+/** Appends " | Surfe Diem" only when the whole title stays within TITLE_MAX */
+const withSiteName = (title) => {
+  const full = `${title} | ${SITE_NAME}`;
+  return full.length <= TITLE_MAX ? full : title;
+};
+
 export const spotMeta = (spot) => {
   const name = cleanName(spot.name);
   const region = cleanName(spot.subregion_name);
   const coverage = coverageFor(spot.forecast);
   return {
     path: spotPath(spot),
-    title: `${name} ${coverage.title}${region ? ` – ${region}` : ''} | Surfe Diem`,
+    title: withSiteName(`${name} ${coverage.title}${region ? ` – ${region}` : ''}`),
     description: coverage.description
       ? `${name} surf report and forecast${region ? ` for ${region}` : ''}: ${coverage.description}. Free, no ads.`
       : `${name} surf spot${region ? ` in ${region}` : ''}: location, map and nearby surf spots. Free, no ads.`,
   };
 };
 
+/** Two-letter codes kept uppercase: US states/territories, Canadian provinces, and a few countries NOAA names use */
+const CODES = new Set(
+  (
+    'AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY ' +
+    'SE SW NE NW PR VI GU AS MP NS NB NL PE QC BC ON MB SK AB YT NT NU TT DO'
+  ).split(' ')
+);
+/** Acronyms (not names) that appear in buoy titles; kept uppercase */
+const ACRONYMS = new Set(['TABS', 'TGLO', 'OOI', 'GERG', 'SCCOOS', 'NOAA', 'CDIP', 'UAF', 'USM', 'VCU', 'NMS', 'FRF', 'DWR', 'CO2', 'MERHAB', 'WFS', 'MBM', 'SPURS']);
+const STATE_AT_END = /,\s*([A-Z]{2})$/;
+
+const titleCaseWord = (word) => {
+  if (/\d/.test(word) || !/^[A-Z'’]+$/.test(word)) return word; // has digits (MBM1, GB17) or is not all-caps
+  if (word.length === 1) return word;
+  if (word.length === 2 ? CODES.has(word) : ACRONYMS.has(word)) return word;
+  if (word.length > 2 && !/[AEIOUY]/.test(word)) return word; // no vowels: an initialism (PNC, CHR, PWS)
+  return word[0] + word.slice(1).toLowerCase();
+};
+
+/** Title-cases each SHOUTING word (letters/digits/apostrophes), leaving punctuation alone */
+const fixCaps = (text) => text.replace(/[A-Za-z0-9'’]+/g, titleCaseWord);
+
+const MAX_PLACE_LENGTH = 30;
+
 /**
- * Place part of a buoy name: "Station 46265  - Nome, AK (241)" → "Nome, AK".
- * Names without the "Station <id> -" prefix are returned trimmed.
+ * Short, readable place part of a buoy name:
+ *   "Station 46265  - Nome, AK (241)"                      → "Nome, AK"
+ *   "Station 46026 - SAN FRANCISCO - 18NM West of San Francisco, CA" → "San Francisco, CA"
+ * Drops the "Station <id> -" prefix, trailing CDIP numbers and parentheses,
+ * offshore detail ("18NM West of …"), station codes ("Buoy A01 -", "C22 -"),
+ * and converts SHOUTING words to Title Case; names over 30 characters are
+ * shortened where it can be done safely. May be '' (no place).
  */
 export const buoyPlace = (buoy) => {
-  const name = cleanName(buoy.name);
-  const match = name.match(/^Station\s+\S+\s*-?\s*(.*)$/i);
-  const place = match ? match[1] : name;
-  return place
-    .replace(/\s*-?\s*\(\d+\)\s*$/, '') // trailing CDIP number "(241)"
-    .replace(/\s*-\s*$/, '')
+  let place = cleanName(buoy.name);
+  place = place.replace(/^Station\s+\S+\s*-?\s*/i, '');
+  place = place
+    .replace(/(\s*\([^)]*\))+\s*$/, '') // trailing "(241)", "(U of Wash)"
+    .replace(/\s+-\s+\d{2,3}$/, '') // "Halifax Harbor, NS, Canada - 176"
+    .replace(/(,\s*[A-Z]{2})\s+\d{2,3}$/, '$1') // "Aptos Creek Nearshore, CA 275"
+    .replace(/\s*-\s*Halfway\b.*$/i, '')
+    .replace(/-\s*$/, '')
     .trim();
+
+  // Offshore detail: "HEAD - 18NM West of Somewhere, CA" → "HEAD, CA"
+  const offshore = place.match(/^(.*?)[\s-]*\b\d+\s*NM\b\s*(.*)$/i);
+  if (offshore) {
+    const head = offshore[1].replace(/[\s,-]+$/, '').replace(/,(?=\S)/, ', ');
+    const tail = offshore[2].replace(/^.*?\bof\s+/i, '').replace(/\s+,/, ',').trim();
+    const tailState = tail.match(/,\s*([A-Z]{2})$/)?.[1];
+    if (!head) place = tail;
+    else place = STATE_AT_END.test(head) || !tailState ? head : `${head}, ${tailState}`;
+  }
+
+  place = place
+    .replace(/^Buoy\s+[A-Z0-9-]+\s+-\s+(?=\S)/i, '') // "Buoy A01 - Massachusetts Bay"
+    .replace(/^[A-Z]{0,4}\d+\s+-\s+(?=\S)/, '') // "C22 - Loop Current …", "GB17 - South Green Bay"
+    .replace(/^.* \/ /, '') // "Wisconsin Shipwreck Coast NMS / Sheboygan, WI"
+    .replace(/,(?=\S)/, ', ')
+    .replace(/\s+,/g, ',')
+    .trim();
+  place = fixCaps(place);
+
+  if (place.length > MAX_PLACE_LENGTH) {
+    place = place.replace(/\s+Surface Mooring\b/, ' Mooring');
+    if (place.length > MAX_PLACE_LENGTH && place.includes(',')) {
+      // Keep the first part and the state/country code ("Buccoo Reef, Buccoo Marine Park, TT" → "Buccoo Reef, TT")
+      const parts = place.split(',').map((p) => p.trim());
+      const last = parts[parts.length - 1];
+      place = /^[A-Z]{2}$/.test(last) && parts.length > 1 ? `${parts[0]}, ${last}` : parts[0];
+    }
+    if (place.length > MAX_PLACE_LENGTH) place = place.replace(/\s+Buoy(?=,|$)/, '');
+    if (place.length > MAX_PLACE_LENGTH && place.includes(' - ')) place = place.split(' - ')[0];
+  }
+  return place ? place[0].toUpperCase() + place.slice(1) : '';
 };
 
 export const buoyLabel = (buoy) => {
@@ -115,8 +212,10 @@ export const buoyMeta = (buoy) => {
   const id = buoy.location_id;
   return {
     path: buoyPath(buoy),
-    title: `NOAA Buoy ${id}${place ? ` – ${place}` : ''} Marine Data | Surfe Diem`,
-    description: `Latest readings from NOAA buoy ${id}${place ? ` (${place})` : ''}: wave height, period and water temperature where the station reports them. Free, no ads.`,
+    title: place
+      ? withSiteName(`Buoy ${id} – ${place}: Wave Height & Water Temp`)
+      : withSiteName(`NOAA Buoy ${id}: Wave Height & Water Temp`),
+    description: `Wave height, wave period and water temperature from NOAA buoy ${id}${place ? ` (${place})` : ''}, where the station reports them. Free, no ads.`,
   };
 };
 
@@ -143,3 +242,90 @@ export const nearestTo = (items, lat, lng, { limit, keyOf = (item) => item.id, e
     .filter((item) => item.distance < NEARBY_RADIUS_MI)
     .sort((a, b) => a.distance - b.distance)
     .slice(0, limit);
+
+/**
+ * True when at least one spot is within NEARBY_RADIUS_MI of the buoy. Buoys with
+ * no surf spot nearby make thin pages and are noindexed. Spots need numeric
+ * latitude/longitude.
+ */
+export const isIndexableBuoy = (buoy, spots) => {
+  if (!Number.isFinite(buoy.latitude) || !Number.isFinite(buoy.longitude)) return false;
+  const usable = spots.filter((s) => Number.isFinite(s.latitude) && Number.isFinite(s.longitude));
+  return nearestTo(usable, buoy.latitude, buoy.longitude, { limit: 1 }).length > 0;
+};
+
+// --- Structured data (schema.org JSON-LD), used by prerender.js and the client ---
+
+const SCHEMA_CONTEXT = 'https://schema.org';
+const prop = (name, value) => ({ '@type': 'PropertyValue', name, value });
+
+/** BreadcrumbList for items [{ name, path }]; path '' is the home page */
+export const breadcrumbJsonLd = (items) => ({
+  '@context': SCHEMA_CONTEXT,
+  '@type': 'BreadcrumbList',
+  itemListElement: items.map((item, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    name: item.name,
+    item: canonicalUrl(item.path),
+  })),
+});
+
+export const spotBreadcrumbs = (spot) => [
+  { name: SITE_NAME, path: '' },
+  { name: 'Surf spots', path: 'spots' },
+  { name: cleanName(spot.name), path: spotPath(spot) },
+];
+
+export const buoyBreadcrumbs = (buoy) => [
+  { name: SITE_NAME, path: '' },
+  { name: 'Map', path: 'map' },
+  { name: buoyLabel(buoy), path: buoyPath(buoy) },
+];
+
+export const spotPlaceJsonLd = (spot) => {
+  const name = cleanName(spot.name);
+  const region = cleanName(spot.subregion_name);
+  const timezone = cleanName(spot.timezone);
+  return {
+    '@context': SCHEMA_CONTEXT,
+    '@type': 'Place',
+    name,
+    description: `Surf spot${region ? ` in ${region}` : ''}. ${coverageText(spot.forecast)}`,
+    geo: { '@type': 'GeoCoordinates', latitude: spot.latitude, longitude: spot.longitude },
+    // addressCountry omitted: spot data has no country
+    ...(region ? { address: { '@type': 'PostalAddress', addressRegion: region } } : {}),
+    url: canonicalUrl(spotPath(spot)),
+    additionalProperty: [...(timezone ? [prop('Timezone', timezone)] : []), prop('Surf Spot Type', 'Ocean Surf Spot')],
+  };
+};
+
+export const buoyPlaceJsonLd = (buoy) => {
+  const place = buoyPlace(buoy);
+  const location = buoy.location ? String(buoy.location).split('(')[0].trim() : '';
+  const data = {
+    '@context': SCHEMA_CONTEXT,
+    '@type': 'Place',
+    name: buoyLabel(buoy),
+    description: `NOAA buoy ${buoy.location_id}${place ? ` (${place})` : ''}: wave height, wave period and water temperature where the station reports them.`,
+    url: canonicalUrl(buoyPath(buoy)),
+    additionalProperty: [prop('Buoy Type', 'NOAA Weather Buoy'), ...(location ? [prop('Location', location)] : [])],
+  };
+  if (buoy.url) data.sameAs = buoy.url;
+  if (Number.isFinite(buoy.latitude) && Number.isFinite(buoy.longitude)) {
+    data.geo = { '@type': 'GeoCoordinates', latitude: buoy.latitude, longitude: buoy.longitude };
+  }
+  return data;
+};
+
+/** [WebSite, Organization] for the home page */
+export const homeJsonLd = () => [
+  { '@context': SCHEMA_CONTEXT, '@type': 'WebSite', name: SITE_NAME, url: SITE_URL },
+  {
+    '@context': SCHEMA_CONTEXT,
+    '@type': 'Organization',
+    name: SITE_NAME,
+    url: SITE_URL,
+    logo: `${SITE_URL}/wave-32.png`,
+  },
+];

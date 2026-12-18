@@ -16,10 +16,33 @@ interface SpotLike {
   forecast?: ForecastCoverage;
 }
 
+interface SpotFull extends SpotLike {
+  latitude: number;
+  longitude: number;
+  timezone?: string | null;
+}
+
 interface BuoyLike {
   name?: string | null;
   location_id: string;
 }
+
+interface BuoyFull extends BuoyLike {
+  description?: string | null;
+  location?: string | null;
+  url?: string | null;
+  latitude?: number;
+  longitude?: number;
+}
+
+export interface BreadcrumbItem {
+  name: string;
+  /** Path without a leading slash; '' for the home page */
+  path: string;
+}
+
+/** A schema.org JSON-LD object */
+export type JsonLd = Record<string, unknown>;
 
 export declare const SITE_URL: string;
 export declare const SITE_NAME: string;
@@ -47,3 +70,16 @@ export declare function nearestTo<T extends { latitude: number; longitude: numbe
   lng: number,
   options?: { limit?: number; keyOf?: (item: T) => unknown; excludeKey?: unknown }
 ): (T & { distance: number })[];
+
+export declare const FEATURED_SPOT_SLUGS: string[];
+export declare const TITLE_MAX: number;
+export declare const isIndexableBuoy: (
+  buoy: { latitude?: number; longitude?: number },
+  spots: { latitude: number; longitude: number }[]
+) => boolean;
+export declare const breadcrumbJsonLd: (items: BreadcrumbItem[]) => JsonLd;
+export declare const spotBreadcrumbs: (spot: SpotLike) => BreadcrumbItem[];
+export declare const buoyBreadcrumbs: (buoy: BuoyLike) => BreadcrumbItem[];
+export declare const spotPlaceJsonLd: (spot: SpotFull) => JsonLd;
+export declare const buoyPlaceJsonLd: (buoy: BuoyFull) => JsonLd;
+export declare const homeJsonLd: () => JsonLd[];

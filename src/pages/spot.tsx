@@ -2,8 +2,7 @@ import { useMemo } from "react"
 import { Box, Button, Typography } from "@mui/material"
 import { useQuery } from "@tanstack/react-query"
 import { useParams } from "react-router-dom"
-import ErrorPage from "./error"
-import { SEO, SurfSpotStructuredData, PageContainer } from "components"
+import { SEO, SurfSpotStructuredData, PageContainer, StaticFallback } from "components"
 import { LazySingleMap } from "@features/maps/lazy-single-map"
 import { WeatherInline } from "@features/weather/components/weather-inline"
 import { getCurrentWeather } from "@features/weather/api"
@@ -94,18 +93,10 @@ const SpotPage = () => {
       {spotData && (
         <>
           <SEO {...spotMeta(spotData)} />
-          <SurfSpotStructuredData
-            name={spotData.name}
-            description={`Surf spot in ${spotData.subregion_name} with current conditions and forecasts`}
-            latitude={spotData.latitude}
-            longitude={spotData.longitude}
-            subregion={spotData.subregion_name}
-            timezone={spotData.timezone}
-            url={`https://surfe-diem.com/spot/${spotData.slug}`}
-          />
+          <SurfSpotStructuredData spot={spotData} />
         </>
       )}
-      {isError && <ErrorPage error={error} />}
+      {isError && <StaticFallback error={error} />}
       {spotData ? (
         <>
           <SpotHero
