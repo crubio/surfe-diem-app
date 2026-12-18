@@ -74,6 +74,7 @@ Stopping, or leaving the page, cancels the request so it stops costing money.
 | # | Scope | Repo | Effort | Status |
 |---|---|---|---|---|
 | P0 | API readiness | api | S | planned |
+| P0.5 | Off switch and fallback hero | both | S | planned |
 | P1 | `sources` event | api | S–M | planned |
 | P2 | Shared answer components | app | M | planned |
 | P3 | Ask box in the hero | app | M | planned |
@@ -89,6 +90,51 @@ Stopping, or leaving the page, cancels the request so it stops costing money.
 - Allow only the site's origins (and localhost in development) for `/ask`;
   CORS currently allows any origin.
 - Run the answer-quality eval (`tools/ask_eval.py`) against production once.
+
+### P0.5: Off switch and fallback hero
+Ask costs money per question, so it must be easy to turn off, and the home
+page must fall back to a plain hero without errors or layout jumps. The API
+decides whether Ask is on; the app checks before showing the box.
+
+API:
+- An `ASK_ENABLED` setting (default on), separate from the Anthropic key, so
+  turning Ask off is one setting change rather than removing the key.
+- `GET /api/v1/ask/status` returns `{"enabled": true|false}`. It is off when
+  the key is missing, `ASK_ENABLED` is off, or the site-wide daily limit is
+  used up. Free to call, cacheable for 60 seconds.
+- `POST /api/v1/ask` still answers 503 when off, for visitors already on the
+  page when it was switched off.
+
+App:
+- `VITE_ASK_ENABLED` is a hard off at build time: with it off, the app never
+  calls the API about Ask.
+- The home page reads `/ask/status`, and checks again every few minutes and
+  when the tab regains focus.
+- The last status is saved in the browser so the first render is right with
+  no flicker; the check corrects it in the background. A first visit, or a
+  failed check, shows the plain hero: a fault always falls back to no cost.
+- Two forms of the hero, the same size and centred in the same frame, so the
+  dashboard never moves:
+  - Ask on: heading, short text, Ask box, example questions, and links to
+    surf spots and the map.
+  - Ask off: today's hero (heading, text and the two buttons) at the new
+    height, without the Right Now panel.
+- Switched off mid-visit: a 503 shows "Ask is offline right now" with a link
+  to spot search, the status is checked again, and closing the panel returns
+  the plain hero.
+- Daily limit reached: the status reports off until the day resets, so the
+  box disappears rather than every visitor hitting 429s. A per-visitor 429
+  still shows its countdown.
+
+Cost backstops, from first to last line of defence:
+- The per-visitor and site-wide limits in the API.
+- P0's client IP fix, so the per-visitor limit can't be sidestepped.
+- A monthly spend limit on the Anthropic workspace that holds the key: the
+  hard cap if all else fails, which reaches visitors as a 503 the app already
+  handles.
+
+Later, if a switch without a restart is wanted: keep the flag in the
+database and toggle it from a page in surfe-diem-admin, behind admin login.
 
 ### P1: `sources` event
 - A new event before `done` listing the spots, buoys and cams the tools
@@ -109,8 +155,7 @@ Stopping, or leaving the page, cancels the request so it stops costing money.
 - Shorten `HeroSection`; remove `HeroWidget` and the Right Now panel.
 - Add the Ask box, example questions and the answer panel; the hero grows and
   collapses smoothly.
-- Behind a `VITE_ASK_ENABLED` setting; with it off, the home page stays as
-  it is today.
+- The on and off forms of the hero, switched by P0.5's status check.
 - To settle while building: what the header search does with a question until
   a dialog exists (suggestion: on the home page, fill the hero box).
 
