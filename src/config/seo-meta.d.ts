@@ -83,3 +83,63 @@ export declare const buoyBreadcrumbs: (buoy: BuoyLike) => BreadcrumbItem[];
 export declare const spotPlaceJsonLd: (spot: SpotFull) => JsonLd;
 export declare const buoyPlaceJsonLd: (buoy: BuoyFull) => JsonLd;
 export declare const homeJsonLd: () => JsonLd[];
+
+/** One month of /locations/climatology for a buoy */
+export interface ClimatologyMonth {
+  month: number;
+  wvht_mean_m?: number | null;
+  wvht_p90_m?: number | null;
+  dpd_mean_s?: number | null;
+  wtmp_mean_c?: number | null;
+  mwd_mode?: string | null;
+  n?: number;
+}
+export interface BuoyClimatology {
+  years_with_data?: number[];
+  months: ClimatologyMonth[];
+}
+/** The API's /locations/climatology `buoys` map, keyed by station id */
+export type ClimatologyMap = Record<string, BuoyClimatology>;
+
+export interface SeasonSummary {
+  bigMonths: string[];
+  bigHeightM: number;
+  bigPeriodS: number | null;
+  bigDirection: string | null;
+  calmMonths: string[];
+  calmHeightM: number;
+  waterMinC: number | null;
+  waterMaxC: number | null;
+}
+export interface MonthlyRow {
+  month: string;
+  height: string | null;
+  bigDays: string | null;
+  period: string | null;
+  direction: string | null;
+  water: string | null;
+}
+
+export declare const MONTHS: string[];
+export declare const SEASON_MIN_MONTHS: number;
+export declare const formatHeight: (m: number) => string;
+export declare const formatHeightRange: (minM: number, maxM: number) => string;
+export declare const formatTemp: (c: number) => string;
+export declare function climatologyBuoy<T extends { location_id: string; latitude: number; longitude: number }>(
+  buoys: T[],
+  lat: number,
+  lng: number,
+  climatology: ClimatologyMap | null | undefined
+): (T & { distance: number; months: ClimatologyMonth[]; years: number }) | null;
+export declare const seasonSummary: (months: ClimatologyMonth[] | null | undefined) => SeasonSummary | null;
+export declare const seasonSentences: (
+  summary: SeasonSummary | null,
+  source: { label: string; distance?: number | null; years: number; sameAsNearest?: boolean }
+) => string[];
+export declare const spotIntroSentences: (
+  spot: { name: string; subregion_name?: string | null },
+  nearestBuoy: (BuoyLike & { distance: number }) | null | undefined
+) => string[];
+export declare const monthlyRows: (months: ClimatologyMonth[] | null | undefined) => MonthlyRow[];
+export declare const MONTHLY_COLUMNS: [keyof MonthlyRow, string][];
+export declare const SEASON_TEXT: { spotTitle: string; buoyTitle: string; buoyNote: (years: number) => string };

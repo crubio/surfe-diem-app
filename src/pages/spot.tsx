@@ -6,7 +6,7 @@ import { SEO, SurfSpotStructuredData, PageContainer, StaticFallback } from "comp
 import { LazySingleMap } from "@features/maps/lazy-single-map"
 import { WeatherInline } from "@features/weather/components/weather-inline"
 import { getCurrentWeather } from "@features/weather/api"
-import { ForecastRatingComponent, SpotMetricBar, MLForecastCard, SpotHero, NDBCObservationCard, NearbyPlaces } from "@features/locations/components"
+import { ForecastRatingComponent, SpotMetricBar, MLForecastCard, SpotHero, NDBCObservationCard, NearbyPlaces, SpotAbout } from "@features/locations/components"
 import { useTideData, useSpotData, useNearbyBuoys, useNearbySpots, useNWSForecast, useMLForecast, useLatestObservation, useConditions } from "hooks"
 import { ForecastSection, buildDailyForecast, getForecastHeightSeries } from "@features/forecasts"
 import { TideInline } from "@features/tides"
@@ -203,6 +203,11 @@ const SpotPage = () => {
                 </Grid>
               </Box>
             )} */}
+
+            {/* Intro and surf season from buoy history; prerender-content.js renders the same text */}
+            <Box sx={{ mb: 2 }}>
+              <SpotAbout spot={spotData} />
+            </Box>
 
             {/* Nearby buoys and spots; prerender-content.js renders the same lists */}
             <Box sx={{ mb: 2 }}>

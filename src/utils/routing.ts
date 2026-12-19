@@ -8,6 +8,7 @@ export const API_ROUTES = {
   SUMMARIES: `${API_PREFIX}/locations/summary`,
   LATEST_OBSERVATIONS: `${API_PREFIX}/locations/latest-observations`,
   POINTS_URL: `/points`,
+  LOCATIONS_CLIMATOLOGY: `${API_PREFIX}/locations/climatology`,
   LOCATIONS_GEOJSON: `${API_PREFIX}/locations/geojson`,
   SURF_SPOTS: `${API_PREFIX}/spots`,
   SURF_SPOTS_SLUG: `${API_PREFIX}/spots/slug`,

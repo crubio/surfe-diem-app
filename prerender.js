@@ -114,6 +114,24 @@ async function notifyIndexNow(previous, manifest) {
   }
 }
 
+/**
+ * Optional data for page text. Never fails the build: on a network error or
+ * non-OK status it warns and returns null.
+ */
+async function fetchOptional(route) {
+  try {
+    const res = await fetch(`${API_BASE_URL}${route}`);
+    if (!res.ok) {
+      console.warn(`Warning: ${route} returned ${res.status}; continuing without it`);
+      return null;
+    }
+    return await res.json();
+  } catch (error) {
+    console.warn(`Warning: ${route} failed (${error.message}); continuing without it`);
+    return null;
+  }
+}
+
 async function run() {
   if (!fs.existsSync(TEMPLATE_PATH)) {
     console.error('Build template index.html missing! Run vite build first.');
@@ -132,10 +150,17 @@ async function run() {
 
   try {
     console.log('Fetching spots and buoys from API...');
-    const [spotsGeo, buoysGeo] = await Promise.all([
+    const [spotsGeo, buoysGeo, forecastBody, climatologyBody] = await Promise.all([
       fetch(`${API_BASE_URL}/spots/geojson`).then(res => res.json()),
-      fetch(`${API_BASE_URL}/locations/geojson`).then(res => res.json())
+      fetch(`${API_BASE_URL}/locations/geojson`).then(res => res.json()),
+      fetchOptional('/spots/forecast-summaries'),
+      fetchOptional('/locations/climatology'),
     ]);
+    const forecasts = forecastBody?.spots ?? null;
+    const climatology = climatologyBody?.buoys ?? null;
+    console.log(`Forecast summaries: ${forecasts ? `${Object.keys(forecasts).length} spots` : 'unavailable, skipping forecast sections'}`);
+    console.log(`Climatology: ${climatology ? `${Object.keys(climatology).length} buoys` : 'unavailable, skipping season sections'}`);
+    const spotExtras = { forecasts, forecastsGeneratedAt: forecastBody?.generated_at, climatology };
 
     // Spot titles and text need the API's `forecast` coverage field
     if (!spotsGeo.features?.length || !('forecast' in spotsGeo.features[0].properties)) {
@@ -173,14 +198,14 @@ async function run() {
       ...spots.map(spot => ({
         ...spotMeta(spot),
         dynamicLastmod: true,
-        body: () => spotBody(spot, spots, buoys),
+        body: () => spotBody(spot, spots, buoys, spotExtras),
         jsonLd: [spotPlaceJsonLd(spot), breadcrumbJsonLd(spotBreadcrumbs(spot))],
       })),
       ...buoys.map(buoy => ({
         ...buoyMeta(buoy),
         dynamicLastmod: true,
         noindex: noindexBuoys.has(buoy.location_id),
-        body: () => buoyBody(buoy, spots),
+        body: () => buoyBody(buoy, spots, { climatology }),
         jsonLd: [buoyPlaceJsonLd(buoy), breadcrumbJsonLd(buoyBreadcrumbs(buoy))],
       })),
     ];

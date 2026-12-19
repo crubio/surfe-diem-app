@@ -13,7 +13,7 @@ import { useColorMode } from "providers/theme-provider"
 import { colorTokens } from "config/theme"
 import type { Favorite } from "types"
 import { buoyMeta, buoyLabel, spotPath, cleanName, NEARBY_TEXT, NEARBY_SPOTS_LIMIT } from "config/seo-meta"
-import { NearbyPlaces } from "@features/locations/components"
+import { NearbyPlaces, BuoyClimate } from "@features/locations/components"
 import { useNearbySpots } from "hooks"
 
 
@@ -221,6 +221,13 @@ const LocationsPage = () => {
               </Box>
             </Paper>
           </Box>
+
+          {/* Monthly averages; prerender-content.js renders the same text and table */}
+          {locationData && (
+            <Box sx={{ mb: 2 }}>
+              <BuoyClimate buoy={locationData} />
+            </Box>
+          )}
 
           {/* Nearby spots; prerender-content.js renders the same list */}
           <Box sx={{ mb: 2 }}>

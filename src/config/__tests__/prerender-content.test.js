@@ -63,4 +63,52 @@ describe('prerendered bodies', () => {
   it('escapes HTML', () => {
     expect(escapeHtml('<a href="x">&</a>')).toBe('&lt;a href=&quot;x&quot;&gt;&amp;&lt;/a&gt;');
   });
+
+  describe('data-built sections', () => {
+    const now = new Date('2026-12-19T20:00:00Z'); // Dec 19 in Los Angeles
+    const day = (date) => ({
+      date, wave_height_min_m: 1.5, wave_height_max_m: 2.1, wave_period_s: 12, swell_height_m: 2.4,
+      swell_period_s: 13, swell_direction_deg: 315, wind_speed_max_kmh: 26, wind_direction_deg: 90,
+    });
+    const forecasts = { 'steamer-lane': { issued_at: '2026-12-19T15:00:00Z', days: [day('2026-12-18'), day('2026-12-19'), day('2026-12-20')] } };
+    const months = Array.from({ length: 12 }, (_, i) => ({
+      month: i + 1, wvht_mean_m: 1 + (i % 6) / 4, wvht_p90_m: 2, dpd_mean_s: 12, wtmp_mean_c: 12, mwd_mode: 'NW', n: 100,
+    }));
+    const climatology = { 46284: { years_with_data: [2020, 2021, 2022], months } };
+
+    it('forecast section is volatile and drops days before the spot-local date', () => {
+      const html = spotBody(spots[0], spots, buoys, { forecasts, now });
+      const section = html.slice(html.indexOf('<!--sd:volatile-->'), html.indexOf('<!--/sd:volatile-->'));
+      expect(section).toContain('Surf forecast, issued Dec 19, 2026');
+      expect(section).toContain('Sat, Dec 19');
+      expect(section).toContain('Sun, Dec 20');
+      expect(section).not.toContain('Dec 18');
+      expect(section).toContain('5–7 ft (1.5–2.1 m) at 12 s');
+      expect(section).toContain('8 ft (2.4 m) at 13 s from the NW');
+      expect(section).toContain('up to 16 mph (26 km/h) from the E');
+    });
+
+    it('never gives the swell the dominant wave period', () => {
+      const noSwellPeriod = { 'steamer-lane': { days: [{ ...day('2026-12-19'), swell_period_s: null }] } };
+      const html = spotBody(spots[0], spots, buoys, { forecasts: noSwellPeriod, now });
+      expect(html).toContain('<td>8 ft (2.4 m) from the NW</td>');
+    });
+
+    it('omits the forecast section when no day remains', () => {
+      const html = spotBody(spots[0], spots, buoys, { forecasts, now: new Date('2026-12-25T20:00:00Z') });
+      expect(html).not.toContain('sd:volatile');
+    });
+
+    it('season section needs climatology', () => {
+      expect(spotBody(spots[0], spots, buoys, { now })).not.toContain('Surf season');
+      expect(spotBody(spots[0], spots, buoys, { climatology, now })).toContain('Surf season');
+    });
+
+    it('buoy monthly table needs enough months', () => {
+      expect(buoyBody(buoys[0], spots, { climatology })).toContain('<h2>Monthly averages</h2>');
+      const few = { 46284: { years_with_data: [2020], months: months.slice(0, 3) } };
+      expect(buoyBody(buoys[0], spots, { climatology: few })).not.toContain('Monthly averages');
+      expect(buoyBody(buoys[0], spots)).not.toContain('Monthly averages');
+    });
+  });
 });
