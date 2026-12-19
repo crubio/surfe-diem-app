@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { getLocation, getLatestObservation, getLocationBuoyNearby, getSurfSpotClosest } from '@features/locations/api/locations';
+import { getLocation, getLatestObservation, getLocationBuoyNearby, getSurfSpotClosest, getClimatology, getGeoJsonLocations, toBuoyPoints } from '@features/locations/api/locations';
 import { QUERY_KEYS, QUERY_CONFIG } from '../config/query-config';
 
 /**
@@ -63,3 +63,27 @@ export const useLocationData = (locationId: string | undefined) => {
     isError: location.isError || latestObservation.isError,
   };
 }; 
+
+/**
+ * Every buoy with coordinates, from the same /locations/geojson request the map
+ * uses (shared cache). Feeds the nearest-buoy text the static pages also build.
+ */
+export const useAllBuoys = () => {
+  return useQuery({
+    queryKey: [QUERY_KEYS.LOCATIONS_GEOJSON],
+    queryFn: getGeoJsonLocations,
+    select: toBuoyPoints,
+    staleTime: QUERY_CONFIG.STALE_TIME.DAY,
+    retry: 2,
+  });
+};
+
+/** Monthly buoy climatology by station id; changes about yearly */
+export const useClimatology = () => {
+  return useQuery({
+    queryKey: [QUERY_KEYS.LOCATIONS_CLIMATOLOGY],
+    queryFn: getClimatology,
+    staleTime: QUERY_CONFIG.STALE_TIME.DAY,
+    retry: 2,
+  });
+};

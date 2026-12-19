@@ -15,6 +15,16 @@ import {
   coverageText,
   formatMiles,
   nearestTo,
+  formatHeight,
+  formatHeightRange,
+  climatologyBuoy,
+  seasonSummary,
+  seasonSentences,
+  spotIntroSentences,
+  monthlyRows,
+  MONTHLY_COLUMNS,
+  SEASON_TEXT,
+  SEASON_MIN_MONTHS,
 } from './src/config/seo-meta.js';
 
 export const escapeHtml = (value) =>
@@ -35,11 +45,15 @@ const STYLE = `<style>
 .sd-static ul{list-style:none;padding:0;margin:0}
 .sd-static li{display:flex;justify-content:space-between;gap:16px;padding:6px 0;border-bottom:1px solid rgba(0,90,110,.08)}
 .sd-static .sd-muted{color:#5b7079;font-size:.875rem}
+.sd-static .sd-table{overflow-x:auto}
+.sd-static table{border-collapse:collapse;width:100%;font-size:.8125rem}
+.sd-static th,.sd-static td{text-align:left;padding:4px 8px;border-bottom:1px solid rgba(0,90,110,.08);white-space:nowrap}
+.sd-static th{color:#5b7079;font-weight:600}
 body:has(.sd-static){background:#eef7fb}
 @media (prefers-color-scheme:dark){
 body:has(.sd-static){background:#06161d}
 .sd-static{color:#e6edf3}.sd-static a{color:#1ed6e6}.sd-static .sd-muted{color:#9fb3b9}
-.sd-static li{border-color:rgba(255,255,255,.08)}
+.sd-static li,.sd-static th,.sd-static td{border-color:rgba(255,255,255,.08)}.sd-static th{color:#9fb3b9}
 }
 </style>`;
 
@@ -66,7 +80,96 @@ const nearbySection = (title, intro, groups) => {
 const spotPlaces = (spots) =>
   spots.map((s) => ({ label: cleanName(s.name), path: spotPath(s), distance: s.distance }));
 
-export const spotBody = (spot, spots, buoys) => {
+const DASH = '—';
+const COMPASS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+/** Degrees (direction the swell or wind comes from) to a 16-point compass name */
+export const compassPoint = (deg) => COMPASS[Math.round((((deg % 360) + 360) % 360) / 22.5) % 16];
+
+const table = (headings, rows) =>
+  `<div class="sd-table"><table><thead><tr>${headings.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${rows
+    .map((r) => `<tr>${r.map((c) => `<td>${escapeHtml(c ?? DASH)}</td>`).join('')}</tr>`)
+    .join('')}</tbody></table></div>`;
+
+const DEFAULT_TZ = 'America/Los_Angeles';
+const dateFormat = (timeZone, options) => {
+  try {
+    return new Intl.DateTimeFormat('en-US', { timeZone, ...options });
+  } catch {
+    return new Intl.DateTimeFormat('en-US', { timeZone: DEFAULT_TZ, ...options });
+  }
+};
+/** 'YYYY-MM-DD' for `date` in `timeZone` */
+const localDate = (date, timeZone) => {
+  const p = Object.fromEntries(
+    dateFormat(timeZone, { year: 'numeric', month: '2-digit', day: '2-digit' })
+      .formatToParts(date)
+      .map((x) => [x.type, x.value])
+  );
+  return `${p.year}-${p.month}-${p.day}`;
+};
+
+// wave_period_s is NWS wavePeriod, which its marine text reads as the seas' dominant
+// period, so it goes with the wave heights. The swell gets only its own period
+// (the API's docs/swell-partitions.md).
+const wavesText = (d) =>
+  `${formatHeightRange(d.wave_height_min_m, d.wave_height_max_m)}${
+    Number.isFinite(d.wave_period_s) ? ` at ${Math.round(d.wave_period_s)} s` : ''
+  }`;
+
+const swellText = (d) => {
+  if (!Number.isFinite(d.swell_height_m)) return null;
+  return [
+    formatHeight(d.swell_height_m),
+    Number.isFinite(d.swell_period_s) ? `at ${Math.round(d.swell_period_s)} s` : null,
+    Number.isFinite(d.swell_direction_deg) ? `from the ${compassPoint(d.swell_direction_deg)}` : null,
+  ].filter(Boolean).join(' ');
+};
+
+const windText = (d) =>
+  Number.isFinite(d.wind_speed_max_kmh)
+    ? `up to ${Math.round(d.wind_speed_max_kmh / 1.609344)} mph (${Math.round(d.wind_speed_max_kmh)} km/h)${
+        Number.isFinite(d.wind_direction_deg) ? ` from the ${compassPoint(d.wind_direction_deg)}` : ''
+      }`
+    : null;
+
+/** Upcoming-days forecast table; volatile because it changes every build. Empty when no day is left. */
+const forecastSection = (spot, forecast, now, generatedAt) => {
+  const tz = spot.timezone || DEFAULT_TZ;
+  const today = localDate(now, tz);
+  const days = (forecast?.days ?? []).filter((d) => d.date >= today);
+  if (days.length === 0) return '';
+  const issued = forecast.issued_at ?? generatedAt;
+  const issuedText = issued && !Number.isNaN(new Date(issued).getTime())
+    ? dateFormat(tz, { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(issued))
+    : null;
+  const dayFormat = dateFormat('UTC', { weekday: 'short', month: 'short', day: 'numeric' });
+  const rows = days.map((d) => [
+    dayFormat.format(new Date(`${d.date}T12:00:00Z`)),
+    wavesText(d),
+    swellText(d),
+    windText(d),
+  ]);
+  return `<!--sd:volatile--><section><h2>Surf forecast${issuedText ? `, issued ${escapeHtml(issuedText)}` : ''}</h2>${table(
+    ['Day', 'Waves', 'Swell', 'Wind'],
+    rows
+  )}</section><!--/sd:volatile-->`;
+};
+
+const seasonSection = (spot, nearbyBuoys, buoys, climatology) => {
+  const cb = climatologyBuoy(buoys, spot.latitude, spot.longitude, climatology);
+  const summary = cb && seasonSummary(cb.months);
+  if (!summary) return '';
+  const text = seasonSentences(summary, {
+    label: buoyLabel(cb),
+    distance: cb.distance,
+    years: cb.years,
+    sameAsNearest: cb.location_id === nearbyBuoys[0]?.location_id,
+  });
+  return `<section><h2>${escapeHtml(SEASON_TEXT.spotTitle)}</h2><p>${escapeHtml(text.join(' '))}</p></section>`;
+};
+
+export const spotBody = (spot, spots, buoys, extras = {}) => {
+  const { climatology = null, forecasts = null, forecastsGeneratedAt = null, now = new Date() } = extras;
   const region = cleanName(spot.subregion_name);
   const nearbyBuoys = nearestTo(buoys, spot.latitude, spot.longitude, {
     limit: NEARBY_BUOYS_LIMIT,
@@ -89,6 +192,9 @@ export const spotBody = (spot, spots, buoys) => {
         .filter(Boolean)
         .map(escapeHtml)
         .join(' · ')}</p>` +
+      `<p>${escapeHtml(spotIntroSentences(spot, nearbyBuoys[0]).join(' '))}</p>` +
+      seasonSection(spot, nearbyBuoys, buoys, climatology) +
+      forecastSection(spot, forecasts?.[spot.slug], now, forecastsGeneratedAt) +
       nearbySection(NEARBY_TEXT.spotTitle, coverageText(spot.forecast), [
         {
           heading: NEARBY_TEXT.buoys,
@@ -99,7 +205,20 @@ export const spotBody = (spot, spots, buoys) => {
   );
 };
 
-export const buoyBody = (buoy, spots) => {
+const monthlySection = (buoy, entry) => {
+  const months = entry?.months ?? [];
+  if (months.length < SEASON_MIN_MONTHS) return '';
+  const years = entry.years_with_data?.length ?? 0;
+  const text = seasonSentences(seasonSummary(months), { label: buoyLabel(buoy), years });
+  return `<section><h2>${escapeHtml(SEASON_TEXT.buoyTitle)}</h2>` +
+    (text.length ? `<p>${escapeHtml(text.join(' '))}</p>` : '') +
+    `<p class="sd-muted">${escapeHtml(SEASON_TEXT.buoyNote(years))}</p>` +
+    table(MONTHLY_COLUMNS.map(([, h]) => h), monthlyRows(months).map((r) => MONTHLY_COLUMNS.map(([k]) => r[k]))) +
+    '</section>';
+};
+
+export const buoyBody = (buoy, spots, extras = {}) => {
+  const { climatology = null } = extras;
   const nearbySpots = nearestTo(spots, buoy.latitude, buoy.longitude, { limit: NEARBY_SPOTS_LIMIT });
   const facts = [buoy.description, buoy.location ? String(buoy.location).split('(')[0].trim() : null].filter(Boolean);
   return page(
@@ -109,6 +228,7 @@ export const buoyBody = (buoy, spots) => {
       (buoy.url
         ? `<p>Station page at NOAA's National Data Buoy Center: <a href="${escapeHtml(buoy.url)}" rel="noopener">${escapeHtml(buoy.url)}</a></p>`
         : '') +
+      monthlySection(buoy, climatology?.[buoy.location_id]) +
       nearbySection(NEARBY_TEXT.buoyTitle, null, [{ heading: NEARBY_TEXT.spots, places: spotPlaces(nearbySpots) }])
   );
 };

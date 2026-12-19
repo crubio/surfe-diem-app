@@ -8,6 +8,7 @@ export const QUERY_CONFIG = {
     SHORT: 5 * 60 * 1000,    // 5 minutes
     MEDIUM: 10 * 60 * 1000,  // 10 minutes
     LONG: 30 * 60 * 1000,    // 30 minutes
+    DAY: 24 * 60 * 60 * 1000, // 24 hours, for data that changes about yearly
   },
   
   // Common garbage collection times
@@ -47,6 +48,7 @@ export const QUERY_KEYS = {
   LATEST_OBSERVATION: 'latest_observation',
   NEARBY_BUOYS: 'nearby_buoys',
   LOCATIONS_GEOJSON: 'locations/geojson',
+  LOCATIONS_CLIMATOLOGY: 'locations/climatology',
   SPOTS_GEOJSON: 'spots/geojson',
   
   // Forecast-related

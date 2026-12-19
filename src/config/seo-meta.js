@@ -329,3 +329,150 @@ export const homeJsonLd = () => [
     logo: `${SITE_URL}/wave-32.png`,
   },
 ];
+
+// ---- Data-built page text (Phase 2) -----------------------------------------
+// Shared by prerender-content.js (static HTML) and the React spot and buoy pages,
+// so the text Google indexes after rendering matches the static HTML.
+
+const M_TO_FT = 3.28084;
+export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** "5 ft (1.5 m)". Feet first to match the live pages; metric for searches in metres. */
+export const formatHeight = (m) => `${Math.round(m * M_TO_FT)} ft (${m.toFixed(1)} m)`;
+
+/** "5–7 ft (1.5–2.1 m)", or one value when both ends round the same in feet */
+export const formatHeightRange = (minM, maxM) => {
+  const [lo, hi] = [Math.round(minM * M_TO_FT), Math.round(maxM * M_TO_FT)];
+  return lo === hi ? formatHeight(maxM) : `${lo}–${hi} ft (${minM.toFixed(1)}–${maxM.toFixed(1)} m)`;
+};
+
+/** "58 °F (14 °C)" */
+export const formatTemp = (c) => `${Math.round((c * 9) / 5 + 32)} °F (${Math.round(c)} °C)`;
+
+/** Joins ["Dec", "Jan", "Feb"] as "Dec, Jan and Feb" */
+const joinList = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
+
+/** Fewest months of buoy history worth summarising as a season */
+export const SEASON_MIN_MONTHS = 6;
+
+/**
+ * The nearest buoy within NEARBY_RADIUS_MI that has climatology, with `distance`
+ * (mi) and its `months` rows; null when none. `climatology` is the API's
+ * /locations/climatology `buoys` map, keyed by station id (buoy.location_id).
+ */
+export const climatologyBuoy = (buoys, lat, lng, climatology) => {
+  if (!climatology) return null;
+  // Enough months with a wave height for seasonSummary, so a buoy with thin data
+  // doesn't hide a slightly farther one with a full record
+  const usable = (id) =>
+    (climatology[id]?.months ?? []).filter((r) => Number.isFinite(r.wvht_mean_m)).length >= SEASON_MIN_MONTHS;
+  const withData = buoys.filter((b) => usable(b.location_id));
+  const [nearest] = nearestTo(withData, lat, lng, { limit: 1, keyOf: (b) => b.location_id });
+  return nearest ? { ...nearest, months: climatology[nearest.location_id].months, years: climatology[nearest.location_id].years_with_data?.length ?? 0 } : null;
+};
+
+const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
+
+/**
+ * Season from monthly buoy rows: the three months with the highest mean wave
+ * height (in calendar order) and their averages, the three calmest, and the
+ * water temperature range. Null with fewer than SEASON_MIN_MONTHS rows.
+ */
+export const seasonSummary = (months) => {
+  const rows = (months ?? []).filter((r) => Number.isFinite(r.wvht_mean_m));
+  if (rows.length < SEASON_MIN_MONTHS) return null;
+  const byHeight = [...rows].sort((a, b) => b.wvht_mean_m - a.wvht_mean_m);
+  // Calendar order, starting after the biggest gap so a winter run reads "Dec, Jan and Feb"
+  const calendar = (rs) => {
+    const sorted = [...rs].sort((a, b) => a.month - b.month);
+    const gapAfter = (i) => (sorted[(i + 1) % sorted.length].month - sorted[i].month + 12) % 12;
+    let start = 0;
+    sorted.forEach((_, i) => {
+      if (gapAfter(i) > gapAfter((start + sorted.length - 1) % sorted.length)) start = (i + 1) % sorted.length;
+    });
+    return [...sorted.slice(start), ...sorted.slice(0, start)];
+  };
+  const big = calendar(byHeight.slice(0, 3));
+  const calm = calendar(byHeight.slice(-3));
+  const periods = big.map((r) => r.dpd_mean_s).filter(Number.isFinite);
+  const water = rows.map((r) => r.wtmp_mean_c).filter(Number.isFinite);
+  return {
+    bigMonths: big.map((r) => MONTHS[r.month - 1]),
+    bigHeightM: mean(big.map((r) => r.wvht_mean_m)),
+    bigPeriodS: periods.length ? mean(periods) : null,
+    bigDirection: big.find((r) => r.mwd_mode)?.mwd_mode ?? null,
+    calmMonths: calm.map((r) => MONTHS[r.month - 1]),
+    calmHeightM: mean(calm.map((r) => r.wvht_mean_m)),
+    waterMinC: water.length >= SEASON_MIN_MONTHS ? Math.min(...water) : null,
+    waterMaxC: water.length >= SEASON_MIN_MONTHS ? Math.max(...water) : null,
+  };
+};
+
+/**
+ * Season paragraph for a spot or buoy page, as sentences. `source` is
+ * { label, distance?, years, sameAsNearest? } for the buoy the numbers come from.
+ * Distance is left out on the buoy's own page; sameAsNearest says "that buoy"
+ * when the intro already named it.
+ */
+export const seasonSentences = (summary, source) => {
+  if (!summary) return [];
+  const where = source.sameAsNearest
+    ? 'that buoy'
+    : source.distance == null
+      ? source.label
+      : `${source.label}, ${formatMiles(source.distance)} away`;
+  const span = source.years > 1 ? `${source.years} years` : 'the available years';
+  const detail = [
+    summary.bigPeriodS ? `${Math.round(summary.bigPeriodS)} s` : null,
+    summary.bigDirection ? `from the ${summary.bigDirection}` : null,
+  ].filter(Boolean);
+  const out = [
+    `Based on ${span} of readings from ${where}.`,
+    `Waves are biggest in ${joinList(summary.bigMonths)}, averaging ${formatHeight(summary.bigHeightM)}${detail.length ? ` at ${detail.join(' ')}` : ''}.`,
+    `The calmest months are ${joinList(summary.calmMonths)}, averaging ${formatHeight(summary.calmHeightM)}.`,
+  ];
+  if (summary.waterMinC != null) {
+    out.push(`Water temperature ranges from ${formatTemp(summary.waterMinC)} to ${formatTemp(summary.waterMaxC)} through the year.`);
+  }
+  return out;
+};
+
+/** Intro sentences for a spot page: where it is and the nearest buoy, if any is in range */
+export const spotIntroSentences = (spot, nearestBuoy) => {
+  const name = cleanName(spot.name);
+  const region = cleanName(spot.subregion_name);
+  const out = [region ? `${name} is a surf spot in ${region}.` : `${name} is a surf spot.`];
+  if (nearestBuoy) out.push(`The nearest NOAA buoy is ${buoyLabel(nearestBuoy)}, ${formatMiles(nearestBuoy.distance)} away.`);
+  return out;
+};
+
+/** Rows for a buoy's monthly averages table, January first; missing values are null */
+export const monthlyRows = (months) =>
+  [...(months ?? [])]
+    .sort((a, b) => a.month - b.month)
+    .map((r) => ({
+      month: MONTHS[r.month - 1],
+      height: Number.isFinite(r.wvht_mean_m) ? formatHeight(r.wvht_mean_m) : null,
+      bigDays: Number.isFinite(r.wvht_p90_m) ? formatHeight(r.wvht_p90_m) : null,
+      period: Number.isFinite(r.dpd_mean_s) ? `${Math.round(r.dpd_mean_s)} s` : null,
+      direction: r.mwd_mode ?? null,
+      water: Number.isFinite(r.wtmp_mean_c) ? formatTemp(r.wtmp_mean_c) : null,
+    }));
+
+/** Table headings for monthlyRows, in column order */
+export const MONTHLY_COLUMNS = [
+  ['month', 'Month'],
+  ['height', 'Avg wave height'],
+  ['bigDays', 'Big days (90th pct)'],
+  ['period', 'Avg period'],
+  ['direction', 'Usual direction'],
+  ['water', 'Water temp'],
+];
+
+/** Heading and note shared by the season sections */
+export const SEASON_TEXT = {
+  spotTitle: 'Surf season',
+  buoyTitle: 'Monthly averages',
+  buoyNote: (years) =>
+    `Averages of hourly readings from this buoy over ${years > 1 ? `${years} years` : 'the available years'} (2016–2025), from NOAA’s National Data Buoy Center.`,
+};

@@ -1,3 +1,4 @@
+import type { ClimatologyMap } from 'config/seo-meta';
 import { GeoJSON } from '@features/maps/types';
 import {axios} from '../../../lib/axios';
 import {API_ROUTES} from '../../../utils/routing'
@@ -168,3 +169,27 @@ export const getBatchForecast = async (params: BatchForecastParams): Promise<Bat
     return { buoys: [], spots: [] };
   });
 }
+
+/** Buoy climatology by station id: monthly wave and water averages from NDBC history */
+export const getClimatology = (): Promise<ClimatologyMap> => {
+  return axios.get(API_ROUTES.LOCATIONS_CLIMATOLOGY).then((response) => {
+    return response.data.buoys;
+  })
+}
+
+/** A buoy from /locations/geojson, shaped for the shared page-text helpers */
+export interface BuoyPoint {
+  location_id: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+}
+
+/** Same mapping the static build applies to /locations/geojson */
+export const toBuoyPoints = (geoJson: GeoJSON): BuoyPoint[] =>
+  geoJson.features.map(({ geometry, properties }) => ({
+    ...properties,
+    location_id: String(properties.id),
+    latitude: Number(geometry.coordinates[1]),
+    longitude: Number(geometry.coordinates[0]),
+  }))

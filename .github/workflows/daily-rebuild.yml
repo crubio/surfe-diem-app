@@ -1,0 +1,31 @@
+# Rebuilds the static site once a day so the prerendered 3-day forecast stays current.
+# Pages whose lasting content is unchanged keep their sitemap lastmod and are not sent
+# to IndexNow (the forecast sits inside sd:volatile markers; see CLAUDE.md).
+#
+# Needs the repository secret RENDER_DEPLOY_HOOK: the static site's deploy hook URL
+# (Render dashboard → surfe-diem-app → Settings → Deploy Hook). The hook deploys the
+# latest commit on main.
+name: Daily rebuild
+
+on:
+  schedule:
+    - cron: '17 13 * * *' # 13:17 UTC: 5:17 am PST / 6:17 am PDT
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Trigger the Render deploy hook
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK" ]; then
+            echo "::error::The RENDER_DEPLOY_HOOK secret is not set"
+            exit 1
+          fi
+          curl --fail --silent --show-error --retry 3 --retry-delay 10 -X POST "$RENDER_DEPLOY_HOOK" -o /dev/null
+          echo "Render deploy triggered"
