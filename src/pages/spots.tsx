@@ -9,7 +9,7 @@ import NoDataFound from "components/common/not-found";
 import { useColorMode } from "providers/theme-provider";
 import { colorTokens } from "config/theme";
 import { useMemo, useState } from "react";
-import { STATIC_PAGES } from "config/seo-meta";
+import { STATIC_PAGES, regionPath, regionSlug } from "config/seo-meta";
 
 function sortBySubregion(data: Spot[]) {
   const sortedData: { [key: string]: Spot[] } = {};
@@ -150,7 +150,9 @@ const SpotsPage = () => {
                   mb: 1.5,
                 }}
               >
-                {subregion}
+                <LinkRouter to={`/${regionPath({ slug: regionSlug(subregion) })}`} color="inherit" underline="hover">
+                  {subregion}
+                </LinkRouter>
               </Typography>
               <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: { xs: 1, sm: 1.5 } }}>
                 {sortedSpots[subregion].map((spot) => (

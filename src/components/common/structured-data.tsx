@@ -5,6 +5,7 @@ import {
   breadcrumbJsonLd,
   spotBreadcrumbs,
   buoyBreadcrumbs,
+  regionBreadcrumbs,
 } from 'config/seo-meta';
 
 type SpotArg = Parameters<typeof spotPlaceJsonLd>[0];
@@ -22,5 +23,11 @@ export const BuoyStructuredData = ({ buoy }: { buoy: BuoyArg }) => (
   <Helmet>
     <script type="application/ld+json">{JSON.stringify(buoyPlaceJsonLd(buoy))}</script>
     <script type="application/ld+json">{JSON.stringify(breadcrumbJsonLd(buoyBreadcrumbs(buoy)))}</script>
+  </Helmet>
+);
+
+export const RegionStructuredData = ({ region }: { region: Parameters<typeof regionBreadcrumbs>[0] }) => (
+  <Helmet>
+    <script type="application/ld+json">{JSON.stringify(breadcrumbJsonLd(regionBreadcrumbs(region)))}</script>
   </Helmet>
 );

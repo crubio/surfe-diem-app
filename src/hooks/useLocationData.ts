@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { getLocation, getLatestObservation, getLocationBuoyNearby, getSurfSpotClosest, getClimatology, getGeoJsonLocations, toBuoyPoints } from '@features/locations/api/locations';
+import { getLocation, getLatestObservation, getLocationBuoyNearby, getSurfSpotClosest, getClimatology, getGeoJsonLocations, getSurfSpotsGeoJson, toBuoyPoints, toSpotPoints } from '@features/locations/api/locations';
 import { QUERY_KEYS, QUERY_CONFIG } from '../config/query-config';
 
 /**
@@ -83,6 +83,20 @@ export const useClimatology = () => {
   return useQuery({
     queryKey: [QUERY_KEYS.LOCATIONS_CLIMATOLOGY],
     queryFn: getClimatology,
+    staleTime: QUERY_CONFIG.STALE_TIME.DAY,
+    retry: 2,
+  });
+};
+
+/**
+ * Every spot with coordinates, from the same /spots/geojson request the map
+ * uses (shared cache). Feeds the region pages and the buoy index.
+ */
+export const useAllSpots = () => {
+  return useQuery({
+    queryKey: [QUERY_KEYS.SPOTS_GEOJSON],
+    queryFn: getSurfSpotsGeoJson,
+    select: toSpotPoints,
     staleTime: QUERY_CONFIG.STALE_TIME.DAY,
     retry: 2,
   });

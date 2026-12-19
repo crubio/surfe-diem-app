@@ -25,6 +25,13 @@ import {
   MONTHLY_COLUMNS,
   SEASON_TEXT,
   SEASON_MIN_MONTHS,
+  REGION_TEXT,
+  BUOYS_TEXT,
+  regionPath,
+  regionSlug,
+  regionIntroSentences,
+  regionBuoys,
+  nearbyRegions,
 } from './src/config/seo-meta.js';
 
 export const escapeHtml = (value) =>
@@ -181,7 +188,7 @@ export const spotBody = (spot, spots, buoys, extras = {}) => {
   });
   return page(
     `<nav aria-label="Breadcrumb"><a href="/">Surfe Diem</a> › <a href="/spots">Surf spots</a>${
-      region ? ` › ${escapeHtml(region)}` : ''
+      region ? ` › <a href="/${escapeHtml(regionPath({ slug: regionSlug(region) }))}">${escapeHtml(region)}</a>` : ''
     }</nav>` +
       `<h1>${escapeHtml(cleanName(spot.name))}</h1>` +
       `<p class="sd-muted">${[
@@ -222,7 +229,7 @@ export const buoyBody = (buoy, spots, extras = {}) => {
   const nearbySpots = nearestTo(spots, buoy.latitude, buoy.longitude, { limit: NEARBY_SPOTS_LIMIT });
   const facts = [buoy.description, buoy.location ? String(buoy.location).split('(')[0].trim() : null].filter(Boolean);
   return page(
-    `<nav aria-label="Breadcrumb"><a href="/">Surfe Diem</a> › <a href="/map">Map</a></nav>` +
+    `<nav aria-label="Breadcrumb"><a href="/">Surfe Diem</a> › <a href="/buoys">Buoys</a></nav>` +
       `<h1>${escapeHtml(buoyLabel(buoy))}</h1>` +
       (facts.length ? `<p class="sd-muted">${facts.map(escapeHtml).join(' · ')}</p>` : '') +
       (buoy.url
@@ -244,7 +251,7 @@ export const spotsIndexBody = (spots) => {
   const sections = [...groups]
     .map(
       ([region, list]) =>
-        `<section><h2>${escapeHtml(region)}</h2><ul>${list
+        `<section><h2>${link(`/${regionPath({ slug: regionSlug(region) })}`, region)}</h2><ul>${list
           .map((s) => `<li><a href="/${escapeHtml(spotPath(s))}">${escapeHtml(cleanName(s.name))}</a></li>`)
           .join('')}</ul></section>`
     )
@@ -262,7 +269,7 @@ export const homeBody = (spots) => {
     '<h1>Free surf reports &amp; forecasts</h1>' +
       '<p>Surfe Diem provides a free surf report and surf forecast for about 2,000 surf spots, with live data from about 400 NOAA buoys. ' +
       'Forecasts and buoy readings come from the National Weather Service and NOAA. No ads, no signup, no login.</p>' +
-      `<p>${link('/spots', 'Browse all surf spots')} · ${link('/map', 'Explore the map')}</p>` +
+      `<p>${link('/spots', 'Browse all surf spots')} · ${link('/buoys', 'NOAA buoys')} · ${link('/map', 'Explore the map')}</p>` +
       (featured.length
         ? `<section><h2>Popular surf spots</h2><ul>${featured
             .map((s) => `<li>${link(`/${spotPath(s)}`, cleanName(s.name))}</li>`)
@@ -294,3 +301,77 @@ export const mapBody = () =>
     '<p class="sd-muted">Buoys and Surf spots</p><h1>Explore</h1>' +
       `<p>${link('/spots', 'Browse all surf spots')} · ${link('/', 'Home')}</p>`
   );
+
+const COVERAGE_LABEL = { full: 'Swell forecast', partial: 'Wave forecast' };
+
+/** First forecast day on or after the spot's local date, as "Sat 5–7 ft (1.5–2.1 m)"; '' when none */
+const nextDayWaves = (spot, forecast, now) => {
+  const today = localDate(now, spot.timezone || DEFAULT_TZ);
+  const day = (forecast?.days ?? []).find((d) => d.date >= today);
+  if (!day || !Number.isFinite(day.wave_height_min_m) || !Number.isFinite(day.wave_height_max_m)) return '';
+  const weekday = dateFormat('UTC', { weekday: 'short' }).format(new Date(`${day.date}T12:00:00Z`));
+  return `<!--sd:volatile-->${escapeHtml(`${weekday} ${formatHeightRange(day.wave_height_min_m, day.wave_height_max_m)}`)}<!--/sd:volatile-->`;
+};
+
+const regionLink = (region) => link(`/${regionPath(region)}`, region.name);
+
+/** Region page: spots with forecast coverage and next-day waves, season, buoys, nearby regions */
+export const regionBody = (region, extras = {}) => {
+  const { regions = [], buoys = [], assignments = new Map(), climatology = null, forecasts = null, now = new Date() } = extras;
+  const cb = climatologyBuoy(buoys, region.latitude, region.longitude, climatology);
+  const summary = cb && seasonSummary(cb.months);
+  const season = summary
+    ? `<section><h2>${escapeHtml(SEASON_TEXT.spotTitle)}</h2><p>${escapeHtml(
+        seasonSentences(summary, { label: buoyLabel(cb), years: cb.years }).join(' ')
+      )}</p></section>`
+    : '';
+  const spotItems = region.spots
+    .map((s) => {
+      const label = COVERAGE_LABEL[s.forecast] ?? 'Buoy data';
+      const waves = nextDayWaves(s, forecasts?.[s.slug], now);
+      return `<li>${link(`/${spotPath(s)}`, cleanName(s.name))}<span class="sd-muted">${escapeHtml(label)}${
+        waves ? ` · ${waves}` : ''
+      }</span></li>`;
+    })
+    .join('');
+  const regionBuoyList = regionBuoys(region, buoys, assignments);
+  const buoySection = regionBuoyList.length
+    ? `<section><h2>${escapeHtml(REGION_TEXT.buoys)}</h2><ul>${regionBuoyList
+        .map((b) => `<li>${link(`/${buoyPath(b)}`, buoyLabel(b))}</li>`)
+        .join('')}</ul></section>`
+    : '';
+  const near = nearbyRegions(region, regions);
+  const nearSection = near.length
+    ? `<section><h2>${escapeHtml(REGION_TEXT.nearby)}</h2><ul>${near
+        .map((r) => `<li>${regionLink(r)}<span class="sd-muted">${escapeHtml(formatMiles(r.distance))}</span></li>`)
+        .join('')}</ul></section>`
+    : '';
+  return page(
+    `<nav aria-label="Breadcrumb"><a href="/">Surfe Diem</a> › <a href="/spots">Surf spots</a> › ${escapeHtml(region.name)}</nav>` +
+      `<h1>${escapeHtml(region.name)} Surf Report &amp; Forecast</h1>` +
+      `<p>${escapeHtml(regionIntroSentences(region).join(' '))}</p>` +
+      season +
+      `<section><h2>${escapeHtml(REGION_TEXT.spots)}</h2><ul>${spotItems}</ul></section>` +
+      buoySection +
+      nearSection
+  );
+};
+
+/** /buoys: indexable buoys grouped under the region of their nearest spot */
+export const buoysIndexBody = ({ regions = [], buoys = [], assignments = new Map() }) => {
+  const sections = regions
+    .map((region) => {
+      const list = buoys
+        .filter((b) => assignments.get(b.location_id) === region.slug)
+        .sort((a, b) => buoyLabel(a).localeCompare(buoyLabel(b)));
+      if (list.length === 0) return '';
+      return `<section><h2>${regionLink(region)}</h2><ul>${list
+        .map((b) => `<li>${link(`/${buoyPath(b)}`, buoyLabel(b))}</li>`)
+        .join('')}</ul></section>`;
+    })
+    .join('');
+  return page(
+    `<nav aria-label="Breadcrumb"><a href="/">Surfe Diem</a> › Buoys</nav>` +
+      `<h1>${escapeHtml(BUOYS_TEXT.heading)}</h1><p>${escapeHtml(BUOYS_TEXT.intro(assignments.size))}</p>${sections}`
+  );
+};

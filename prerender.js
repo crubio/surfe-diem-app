@@ -7,6 +7,11 @@ import {
   STATIC_PAGES,
   spotMeta,
   buoyMeta,
+  regionMeta,
+  groupRegions,
+  buoyRegions,
+  isIndexableRegion,
+  regionBreadcrumbs,
   spotPath,
   canonicalUrl,
   isIndexableBuoy,
@@ -18,7 +23,7 @@ import {
   homeJsonLd,
   SITE_URL as BASE_URL,
 } from './src/config/seo-meta.js';
-import { escapeHtml, spotBody, buoyBody, spotsIndexBody, homeBody, aboutBody, mapBody } from './prerender-content.js';
+import { escapeHtml, regionBody, buoysIndexBody, spotBody, buoyBody, spotsIndexBody, homeBody, aboutBody, mapBody } from './prerender-content.js';
 import { MANIFEST_FILE, pageHash, changedPaths, carryLastmod, fetchPreviousManifest, submitUrls } from './indexnow.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -37,6 +42,7 @@ const STATIC_LASTMOD = {
   about: '2026-12-18',
   map: '2026-12-18',
   spots: '2026-10-10',
+  buoys: '2026-12-19',
 };
 
 /**
@@ -178,16 +184,23 @@ async function run() {
       latitude: Number(geometry.coordinates[1]),
     }));
 
+    // Buoys with no surf spot within range are thin pages: prerendered, but noindexed and left out of the sitemap
+    const noindexBuoys = new Set(buoys.filter(buoy => !isIndexableBuoy(buoy, spots)).map(buoy => buoy.location_id));
+    console.log(`Noindexing ${noindexBuoys.size} of ${buoys.length} buoys with no surf spot within range`);
+    const regions = groupRegions(spots);
+    const assignments = buoyRegions(buoys.filter(b => !noindexBuoys.has(b.location_id)), spots);
+    const regionExtras = { regions, buoys, assignments, climatology, forecasts, now: new Date() };
+
     const staticBodies = {
       home: () => homeBody(spots),
       about: aboutBody,
       map: mapBody,
       spots: () => spotsIndexBody(spots),
+      buoys: () => buoysIndexBody({ regions, buoys, assignments }),
     };
     const staticJsonLd = { home: homeJsonLd() };
-    // Buoys with no surf spot within range are thin pages: prerendered, but noindexed and left out of the sitemap
-    const noindexBuoys = new Set(buoys.filter(buoy => !isIndexableBuoy(buoy, spots)).map(buoy => buoy.location_id));
-    console.log(`Noindexing ${noindexBuoys.size} of ${buoys.length} buoys with no surf spot within range`);
+    const noindexRegions = regions.filter(region => !isIndexableRegion(region));
+    console.log(`Region pages: ${regions.length} written, ${noindexRegions.length} noindexed (fewer than 3 spots)`);
     const allRoutes = [
       ...Object.entries(STATIC_PAGES).map(([key, page]) => ({
         ...page,
@@ -200,6 +213,13 @@ async function run() {
         dynamicLastmod: true,
         body: () => spotBody(spot, spots, buoys, spotExtras),
         jsonLd: [spotPlaceJsonLd(spot), breadcrumbJsonLd(spotBreadcrumbs(spot))],
+      })),
+      ...regions.map(region => ({
+        ...regionMeta(region),
+        dynamicLastmod: true,
+        noindex: !isIndexableRegion(region),
+        body: () => regionBody(region, regionExtras),
+        jsonLd: [breadcrumbJsonLd(regionBreadcrumbs(region))],
       })),
       ...buoys.map(buoy => ({
         ...buoyMeta(buoy),

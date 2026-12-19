@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { spotBody, buoyBody, spotsIndexBody, homeBody, escapeHtml } from '../../../prerender-content.js';
+import { spotBody, buoyBody, spotsIndexBody, homeBody, regionBody, buoysIndexBody, escapeHtml } from '../../../prerender-content.js';
+import { groupRegions, buoyRegions } from '../seo-meta.js';
 
 const spot = (id, name, latitude, longitude, extra = {}) => ({
   id, name, slug: name.toLowerCase().replace(/\W+/g, '-'), subregion_name: 'Santa Cruz',
@@ -14,6 +15,36 @@ const spots = [
 const buoys = [
   { location_id: '46284', name: 'Station 46284  - Monterey Canyon Outer (285)', latitude: 36.77, longitude: -121.95 },
 ];
+
+const region = groupRegions(spots)[0];
+const forecastDay = (date) => ({ date, wave_height_min_m: 1.5, wave_height_max_m: 2.1 });
+
+describe('region and buoy index bodies', () => {
+  const now = new Date('2026-12-19T20:00:00Z');
+  const regions = groupRegions(spots);
+
+  it('region spot list wraps next-day waves in volatile markers and omits them when no day is left', () => {
+    const forecasts = { 'steamer-lane': { days: [forecastDay('2026-12-18'), forecastDay('2026-12-19')] }, cowells: { days: [forecastDay('2026-12-18')] } };
+    const html = regionBody(region, { regions, buoys, forecasts, now });
+    expect(html).toContain('<!--sd:volatile-->Sat 5–7 ft (1.5–2.1 m)<!--/sd:volatile-->');
+    expect(html.match(/<!--sd:volatile-->/g)).toHaveLength(1);
+    expect(regionBody(region, { regions, buoys, now })).not.toContain('sd:volatile');
+  });
+
+  it('omits the season and nearby sections without data', () => {
+    const html = regionBody(region, { regions, buoys, now });
+    expect(html).not.toContain('Surf season');
+    expect(html).not.toContain('Nearby regions');
+  });
+
+  it('buoy index lists only regions that have assigned buoys', () => {
+    const assignments = buoyRegions(buoys, spots);
+    const html = buoysIndexBody({ regions: groupRegions([...spots, spot(5, 'Far', 10, -150, { subregion_name: 'Nowhere' })]), buoys, assignments });
+    expect(html).toContain('<a href="/spots/santa-cruz">Santa Cruz</a>');
+    expect(html).toContain('<a href="/location/46284">');
+    expect(html).not.toContain('Nowhere');
+  });
+});
 
 describe('prerendered bodies', () => {
   it('spot page: heading, coverage text, buoys and nearby spots as links', () => {
@@ -46,7 +77,7 @@ describe('prerendered bodies', () => {
 
   it('spots index groups links by region', () => {
     const html = spotsIndexBody(spots);
-    expect(html).toContain('<h2>Santa Cruz</h2>');
+    expect(html).toContain('<h2><a href="/spots/santa-cruz">Santa Cruz</a></h2>');
     expect(html.match(/<a href="\/spot\//g)).toHaveLength(4);
   });
 

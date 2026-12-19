@@ -51,7 +51,7 @@ export declare const NEARBY_RADIUS_MI: number;
 export declare const NEARBY_SPOTS_LIMIT: number;
 export declare const NEARBY_BUOYS_LIMIT: number;
 export declare const NEARBY_TEXT: Record<'spotTitle' | 'buoyTitle' | 'subtitle' | 'buoys' | 'spots', string>;
-export declare const STATIC_PAGES: Record<'home' | 'about' | 'map' | 'spots', PageMeta>;
+export declare const STATIC_PAGES: Record<'home' | 'about' | 'map' | 'buoys' | 'spots', PageMeta>;
 
 export declare const cleanName: (name: string | null | undefined) => string;
 export declare const spotPath: (spot: { slug?: string | null; id: number }) => string;
@@ -143,3 +143,37 @@ export declare const spotIntroSentences: (
 export declare const monthlyRows: (months: ClimatologyMonth[] | null | undefined) => MonthlyRow[];
 export declare const MONTHLY_COLUMNS: [keyof MonthlyRow, string][];
 export declare const SEASON_TEXT: { spotTitle: string; buoyTitle: string; buoyNote: (years: number) => string };
+
+export interface Region<S = SpotFull> {
+  name: string;
+  slug: string;
+  spots: S[];
+  latitude: number;
+  longitude: number;
+}
+export declare const REGION_MIN_SPOTS: number;
+export declare const NEARBY_REGION_RADIUS_MI: number;
+export declare const NEARBY_REGIONS_LIMIT: number;
+export declare const DESCRIPTION_MAX: number;
+export declare const regionSlug: (name: string | null | undefined) => string;
+export declare const regionPath: (region: { slug: string }) => string;
+export declare function groupRegions<S extends { subregion_name?: string | null; latitude: number; longitude: number }>(
+  spots: S[]
+): Region<S>[];
+export declare const isIndexableRegion: (region: { spots: unknown[] }) => boolean;
+export declare const regionMeta: (region: Region<{ name: string }>) => PageMeta;
+export declare const regionIntroSentences: (region: Region<{ forecast?: ForecastCoverage }>) => string[];
+/** location_id -> region slug, for buoys with a spot within NEARBY_RADIUS_MI */
+export declare const buoyRegions: (
+  buoys: { location_id: string; latitude: number; longitude: number }[],
+  spots: { subregion_name?: string | null; latitude: number; longitude: number }[]
+) => Map<string, string>;
+export declare function regionBuoys<T extends { location_id: string; latitude: number; longitude: number }>(
+  region: Region<unknown>,
+  buoys: T[],
+  assignments: Map<string, string>
+): (T & { distance: number })[];
+export declare function nearbyRegions<R extends Region<unknown>>(region: Region<unknown>, regions: R[]): (R & { distance: number })[];
+export declare const regionBreadcrumbs: (region: { name: string; slug: string }) => BreadcrumbItem[];
+export declare const REGION_TEXT: { spots: string; buoys: string; nearby: string };
+export declare const BUOYS_TEXT: { heading: string; intro: (n: number) => string };

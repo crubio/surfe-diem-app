@@ -193,3 +193,22 @@ export const toBuoyPoints = (geoJson: GeoJSON): BuoyPoint[] =>
     latitude: Number(geometry.coordinates[1]),
     longitude: Number(geometry.coordinates[0]),
   }))
+
+/** A spot from /spots/geojson, shaped for the shared region helpers */
+export interface SpotPoint {
+  id: number;
+  name: string;
+  slug?: string;
+  subregion_name?: string;
+  forecast?: 'full' | 'partial' | null;
+  latitude: number;
+  longitude: number;
+}
+
+/** Same mapping the static build applies to /spots/geojson */
+export const toSpotPoints = (geoJson: GeoJSON): SpotPoint[] =>
+  geoJson.features.map(({ geometry, properties }) => ({
+    ...(properties as unknown as SpotPoint),
+    latitude: Number(geometry.coordinates[1]),
+    longitude: Number(geometry.coordinates[0]),
+  }))

@@ -41,6 +41,12 @@ export const STATIC_PAGES = {
     description:
       'Interactive map of about 2,000 surf spots and 400 NOAA buoys. Find a surf spot, then open its free surf report, forecast and nearby buoy data.',
   },
+  buoys: {
+    path: 'buoys',
+    title: 'NOAA Buoys: Wave Height & Water Temp | Surfe Diem',
+    description:
+      'Live wave height, wave period and water temperature from NOAA buoys near surf spots, grouped by region, with 10-year monthly averages for each buoy.',
+  },
   spots: {
     path: 'spots',
     title: 'Surf Spots | Surfe Diem',
@@ -271,15 +277,19 @@ export const breadcrumbJsonLd = (items) => ({
   })),
 });
 
-export const spotBreadcrumbs = (spot) => [
-  { name: SITE_NAME, path: '' },
-  { name: 'Surf spots', path: 'spots' },
-  { name: cleanName(spot.name), path: spotPath(spot) },
-];
+export const spotBreadcrumbs = (spot) => {
+  const region = cleanName(spot.subregion_name);
+  return [
+    { name: SITE_NAME, path: '' },
+    { name: 'Surf spots', path: 'spots' },
+    ...(region ? [{ name: region, path: regionPath({ slug: regionSlug(region) }) }] : []),
+    { name: cleanName(spot.name), path: spotPath(spot) },
+  ];
+};
 
 export const buoyBreadcrumbs = (buoy) => [
   { name: SITE_NAME, path: '' },
-  { name: 'Map', path: 'map' },
+  { name: 'Buoys', path: 'buoys' },
   { name: buoyLabel(buoy), path: buoyPath(buoy) },
 ];
 
@@ -475,4 +485,149 @@ export const SEASON_TEXT = {
   buoyTitle: 'Monthly averages',
   buoyNote: (years) =>
     `Averages of hourly readings from this buoy over ${years > 1 ? `${years} years` : 'the available years'} (2016–2025), from NOAA’s National Data Buoy Center.`,
+};
+
+// ---- Region pages and the buoy index (Phase 3) -------------------------------
+
+/** URL slug for a subregion name: "North Shore Oahu" -> "north-shore-oahu" */
+export const regionSlug = (name) =>
+  cleanName(name)
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+export const regionPath = (region) => `spots/${region.slug}`;
+
+/** Regions with fewer spots are thin pages: prerendered but noindexed and left out of the sitemap */
+export const REGION_MIN_SPOTS = 3;
+/** How far away a region can be and still be listed as nearby (between centres) */
+export const NEARBY_REGION_RADIUS_MI = 300;
+export const NEARBY_REGIONS_LIMIT = 4;
+
+/**
+ * Spots grouped by subregion, in the order regions first appear (API order, like
+ * /spots). Each region is { name, slug, spots, latitude, longitude }, the
+ * position being the mean of its spots. Spots need numeric latitude/longitude.
+ */
+export const groupRegions = (spots) => {
+  const byName = new Map();
+  for (const spot of spots) {
+    const name = cleanName(spot.subregion_name);
+    if (!name) continue;
+    if (!byName.has(name)) byName.set(name, []);
+    byName.get(name).push(spot);
+  }
+  return [...byName].map(([name, members]) => ({
+    name,
+    slug: regionSlug(name),
+    spots: members,
+    latitude: members.reduce((a, s) => a + s.latitude, 0) / members.length,
+    longitude: members.reduce((a, s) => a + s.longitude, 0) / members.length,
+  }));
+};
+
+export const isIndexableRegion = (region) => region.spots.length >= REGION_MIN_SPOTS;
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/** Longest meta description Google shows without truncating (roughly) */
+export const DESCRIPTION_MAX = 160;
+
+export const regionMeta = (region) => {
+  const n = region.spots.length;
+  const base = `Surf reports and forecasts for ${plural(n, 'spot')} in ${region.name}`;
+  // As many spot names as fit (up to 3)
+  let description = `${base}.`;
+  for (let k = Math.min(3, n); k >= 1; k--) {
+    const names = joinList(region.spots.slice(0, k).map((s) => cleanName(s.name)));
+    const candidate = `${base}${n > 1 ? ', including ' : ': '}${names}.`;
+    if (candidate.length <= DESCRIPTION_MAX) {
+      description = candidate;
+      break;
+    }
+  }
+  return {
+    path: regionPath(region),
+    title: withSiteName(`${region.name} Surf Report & Forecast`),
+    description,
+  };
+};
+
+/** Intro sentences for a region page: spot count and NWS forecast coverage */
+export const regionIntroSentences = (region) => {
+  const n = region.spots.length;
+  const full = region.spots.filter((s) => s.forecast === 'full').length;
+  const covered = full + region.spots.filter((s) => s.forecast === 'partial').length;
+  const out = [`${region.name} has ${plural(n, 'surf spot')}.`];
+  if (covered === 0) {
+    out.push(`No National Weather Service wave forecast covers ${n === 1 ? 'it' : 'them'}.`);
+  } else {
+    const all = covered === n ? (n === 1 ? 'it' : `all ${n}`) : `${covered} of them`;
+    out.push(
+      `The National Weather Service forecast covers ${all}${
+        full === 0 ? ' with wave height and wind' : full === covered ? ' with swell height, period and direction' : `, ${full} with swell height, period and direction`
+      }.`
+    );
+  }
+  return out;
+};
+
+/**
+ * Region slug for each indexable buoy (location_id -> slug): the region of the
+ * buoy's nearest spot. Buoys with no spot within NEARBY_RADIUS_MI are left out,
+ * as they are from the sitemap.
+ */
+export const buoyRegions = (buoys, spots) => {
+  const usable = spots.filter((s) => Number.isFinite(s.latitude) && Number.isFinite(s.longitude) && cleanName(s.subregion_name));
+  const out = new Map();
+  for (const buoy of buoys) {
+    if (!Number.isFinite(buoy.latitude) || !Number.isFinite(buoy.longitude)) continue;
+    const [nearest] = nearestTo(usable, buoy.latitude, buoy.longitude, { limit: 1 });
+    if (nearest) out.set(buoy.location_id, regionSlug(nearest.subregion_name));
+  }
+  return out;
+};
+
+/**
+ * Buoys listed on a region page: the buoys assigned to it by buoyRegions, nearest
+ * to its centre first; if none, the NEARBY_BUOYS_LIMIT nearest buoys within
+ * NEARBY_RADIUS_MI of its centre. Each has `distance` (mi) from the centre.
+ */
+export const regionBuoys = (region, buoys, assignments) => {
+  const own = buoys
+    .filter((b) => assignments.get(b.location_id) === region.slug)
+    .map((b) => ({ ...b, distance: milesBetween(region.latitude, region.longitude, b.latitude, b.longitude) }))
+    .sort((a, b) => a.distance - b.distance);
+  return own.length
+    ? own
+    : nearestTo(buoys, region.latitude, region.longitude, { keyOf: (b) => b.location_id, limit: NEARBY_BUOYS_LIMIT });
+};
+
+/** Other regions whose centre is within NEARBY_REGION_RADIUS_MI, nearest first, with `distance` (mi) */
+export const nearbyRegions = (region, regions) =>
+  regions
+    .filter((r) => r.slug !== region.slug)
+    .map((r) => ({ ...r, distance: milesBetween(region.latitude, region.longitude, r.latitude, r.longitude) }))
+    .filter((r) => r.distance < NEARBY_REGION_RADIUS_MI)
+    .sort((a, b) => a.distance - b.distance)
+    .slice(0, NEARBY_REGIONS_LIMIT);
+
+export const regionBreadcrumbs = (region) => [
+  { name: SITE_NAME, path: '' },
+  { name: 'Surf spots', path: 'spots' },
+  { name: region.name, path: regionPath(region) },
+];
+
+export const REGION_TEXT = {
+  spots: 'Surf spots',
+  buoys: 'NOAA buoys',
+  nearby: 'Nearby regions',
+};
+
+export const BUOYS_TEXT = {
+  heading: 'NOAA buoys',
+  intro: (n) =>
+    `Live wave height, wave period and water temperature from ${n} NOAA buoys within ${NEARBY_RADIUS_MI} miles of a surf spot, grouped by the region of the nearest spot.`,
 };

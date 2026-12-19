@@ -145,7 +145,8 @@ describe('structured data', () => {
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'Surfe Diem', item: 'https://surfe-diem.com' },
         { '@type': 'ListItem', position: 2, name: 'Surf spots', item: 'https://surfe-diem.com/spots' },
-        { '@type': 'ListItem', position: 3, name: 'Steamer Lane', item: 'https://surfe-diem.com/spot/steamer-lane' },
+        { '@type': 'ListItem', position: 3, name: 'Santa Cruz', item: 'https://surfe-diem.com/spots/santa-cruz' },
+        { '@type': 'ListItem', position: 4, name: 'Steamer Lane', item: 'https://surfe-diem.com/spot/steamer-lane' },
       ],
     });
   });

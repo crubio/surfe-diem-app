@@ -1,4 +1,6 @@
 import { Box, Button, Chip, Typography, useTheme } from '@mui/material';
+import { Link as RouterLink } from 'react-router-dom';
+import { regionPath, regionSlug } from 'config/seo-meta';
 import { Favorite as FavoriteIcon, FavoriteBorder as FavoriteBorderIcon } from '@mui/icons-material';
 import {
   AreaChart,
@@ -219,6 +221,10 @@ const SpotHero = ({
                 key={label}
                 label={label}
                 size="small"
+                // The region chip links to its region page (the static breadcrumb links there too)
+                {...(label === subregionName && regionSlug(subregionName)
+                  ? { component: RouterLink, to: `/${regionPath({ slug: regionSlug(subregionName) })}`, clickable: true }
+                  : {})}
                 sx={{
                   backgroundColor: tokens.bgSoft,
                   color: theme.palette.text.secondary,
