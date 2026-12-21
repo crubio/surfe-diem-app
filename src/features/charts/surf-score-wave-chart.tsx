@@ -20,6 +20,7 @@ import { colorTokens } from 'config/theme';
 import { TransformedNWSForecast } from 'hooks/useNWSForecast';
 import { parseNoaaLocalTime } from '@features/tides/utils';
 import type { TideChartPoint } from '@features/tides/api/tide-explorer';
+import { ChartSkeleton } from 'components/common/chart-skeleton';
 import { getForecastHeightSeries } from '@features/forecasts/utils/forecast-height-series';
 import { DEFAULT_TIMEZONE } from 'utils/constants';
 
@@ -135,11 +136,7 @@ export const SurfScoreWaveChart: React.FC<SurfScoreTimelineProps> = ({
   const nowDot = chartData[0];
 
   if (isLoading) {
-    return (
-      <Paper sx={{ p: 3.5 }}>
-        <Typography color="text.secondary">Loading forecast...</Typography>
-      </Paper>
-    );
+    return <ChartSkeleton height={height} />;
   }
 
   if (!data?.hourly || chartData.length === 0) {

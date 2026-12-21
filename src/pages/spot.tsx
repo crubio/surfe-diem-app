@@ -1,5 +1,5 @@
 import { useMemo } from "react"
-import { Box, Button, Typography } from "@mui/material"
+import { Box, Button, Skeleton, Typography } from "@mui/material"
 import { useQuery } from "@tanstack/react-query"
 import { useParams } from "react-router-dom"
 import { SEO, SurfSpotStructuredData, PageContainer, StaticFallback, StaticPlaceholder } from "components"
@@ -139,6 +139,7 @@ const SpotPage = () => {
                   />
                 }
               >
+                {isNWSLoading && <Skeleton aria-hidden="true" variant="rounded" width="100%" sx={{ height: { xs: 98, md: 45 } }} />}
                 {nwsForecastData?.current && (
                   <ForecastRatingComponent
                     spotId={spotData.id}

@@ -1,4 +1,4 @@
-import { Box, Chip, Typography, useTheme } from '@mui/material';
+import { Box, Chip, Skeleton, Typography, useTheme } from '@mui/material';
 import { WeatherResponse } from '../types';
 import { parseForecastNarrative } from '../utils';
 
@@ -15,7 +15,9 @@ interface WeatherInlineProps {
 export const WeatherInline = ({ weatherData, isLoading }: WeatherInlineProps) => {
   const theme = useTheme();
 
-  if (isLoading || !weatherData) return null;
+  // Reserve the loaded row's height (up to three wrapped lines on a phone)
+  if (isLoading) return <Skeleton aria-hidden="true" variant="rounded" width="100%" sx={{ height: { xs: 67, md: 20 } }} />;
+  if (!weatherData) return null;
 
   const temp = weatherData.data?.temperature?.[0];
   const { wind, sky } = parseForecastNarrative(weatherData.data?.text?.[0]);

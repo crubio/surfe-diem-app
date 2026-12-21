@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Divider, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography, useTheme } from '@mui/material';
+import { Divider, Paper, Skeleton, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography, useTheme } from '@mui/material';
 import { useColorMode } from 'providers/theme-provider';
 import { colorTokens } from 'config/theme';
 import { MONTHLY_COLUMNS, SEASON_MIN_MONTHS, SEASON_TEXT, buoyLabel, monthlyRows, seasonSentences, seasonSummary } from 'config/seo-meta';
@@ -33,7 +33,15 @@ export const BuoyClimate = ({ buoy }: BuoyClimateProps) => {
   }, [entry, buoy]);
 
   // Hold the section's space while climatology loads so the sections below don't jump
-  if (isPending) return <Paper aria-hidden="true" sx={{ minHeight: { xs: 740, md: 520 } }} />;
+  if (isPending) {
+    return (
+      <Paper aria-hidden="true" sx={{ p: 3.5, minHeight: { xs: 740, md: 520 } }}>
+        <Skeleton variant="rounded" width="35%" height={24} sx={{ mb: 1.5 }} />
+        <Skeleton variant="rounded" width="80%" height={16} sx={{ mb: 3 }} />
+        <Skeleton variant="rounded" width="100%" height={300} />
+      </Paper>
+    );
+  }
   if (!content) return null;
 
   return (

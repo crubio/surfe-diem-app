@@ -1,4 +1,4 @@
-import { Box, Typography } from "@mui/material";
+import { Box, Skeleton, Typography } from "@mui/material";
 import { EnhancedSelect } from "components";
 
 // Reusable SearchCard component
@@ -9,6 +9,8 @@ type SearchCardProps = {
   doOnSelect: (value: string) => void;
   type: 'spot' | 'buoy';
   placeholder?: string;
+  /** Shows a select-sized placeholder until the item list arrives, so the card doesn't grow */
+  isLoading?: boolean;
 };
 
 const SearchCard = ({
@@ -17,12 +19,14 @@ const SearchCard = ({
   selectValueKey,
   doOnSelect,
   type,
-  placeholder
+  placeholder,
+  isLoading = false
 }: SearchCardProps) => (
   <Box>
     <Typography variant="h6" component="h2" sx={{ mb: 1 }}>
       {label}
     </Typography>
+    {isLoading && <Skeleton aria-hidden="true" variant="rounded" width="100%" height={56} />}
     {items && items.length > 0 && (
       <EnhancedSelect
         label={label}
