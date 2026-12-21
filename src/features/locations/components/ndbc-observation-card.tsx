@@ -55,7 +55,7 @@ export const NDBCObservationCard = ({ stationId, observation, timezone = DEFAULT
         </Typography>
         <Typography
           sx={{
-            fontFamily: '"Bricolage Grotesque", Inter, sans-serif',
+            fontFamily: 'fontFamilyDisplay',
             fontWeight: 700,
             fontSize: '1.375rem',
             letterSpacing: '-0.025em',

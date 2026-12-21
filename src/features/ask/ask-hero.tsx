@@ -231,7 +231,7 @@ const fillSx = {
 
 const headingSx = {
   m: 0,
-  fontFamily: '"Bricolage Grotesque", Inter, sans-serif',
+  fontFamily: 'fontFamilyDisplay',
   fontWeight: 700,
   fontSize: { xs: '40px', md: '56px' },
   lineHeight: 0.98,

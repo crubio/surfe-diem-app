@@ -47,7 +47,7 @@ export const MLForecastCard = ({ data }: MLForecastCardProps) => {
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
           <Typography
             sx={{
-              fontFamily: '"Bricolage Grotesque", Inter, sans-serif',
+              fontFamily: 'fontFamilyDisplay',
               fontWeight: 700,
               fontSize: '1rem',
               letterSpacing: '-0.02em',
@@ -109,7 +109,7 @@ export const MLForecastCard = ({ data }: MLForecastCardProps) => {
               </Typography>
               <Typography
                 sx={{
-                  fontFamily: '"Bricolage Grotesque", Inter, sans-serif',
+                  fontFamily: 'fontFamilyDisplay',
                   fontWeight: 700,
                   fontSize: '2.125rem',
                   letterSpacing: '-0.04em',

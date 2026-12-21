@@ -77,7 +77,7 @@ const MapPage = () => {
         <Typography
           component="h1"
           sx={{
-            fontFamily: '"Bricolage Grotesque", Inter, sans-serif',
+            fontFamily: 'fontFamilyDisplay',
             fontWeight: 700,
             fontSize: { xs: '2rem', md: '2.75rem' },
             letterSpacing: '-0.03em',
@@ -105,7 +105,7 @@ const MapPage = () => {
           <Box sx={{ py: 6 }}>
             <Typography
               sx={{
-                fontFamily: '"Bricolage Grotesque", Inter, sans-serif',
+                fontFamily: 'fontFamilyDisplay',
                 fontWeight: 700,
                 fontSize: '1.25rem',
                 color: theme.palette.text.primary,

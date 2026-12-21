@@ -38,7 +38,7 @@ const BuoysPage = () => {
             <Typography
               component="h1"
               sx={{
-                fontFamily: '"Bricolage Grotesque", Inter, sans-serif',
+                fontFamily: 'fontFamilyDisplay',
                 fontWeight: 700,
                 fontSize: { xs: '32px', md: '48px' },
                 letterSpacing: '-0.03em',
@@ -56,7 +56,7 @@ const BuoysPage = () => {
 
           {groups.map(({ region, buoys }) => (
             <Box key={region.slug} sx={{ mb: 4 }}>
-              <Typography component="h2" sx={{ fontFamily: '"Bricolage Grotesque", Inter, sans-serif', fontWeight: 700, fontSize: { xs: '16px', sm: '18px' }, letterSpacing: '-0.01em', mb: 1.5 }}>
+              <Typography component="h2" sx={{ fontFamily: 'fontFamilyDisplay', fontWeight: 700, fontSize: { xs: '16px', sm: '18px' }, letterSpacing: '-0.01em', mb: 1.5 }}>
                 <LinkRouter to={`/${regionPath(region)}`} color="inherit" underline="hover">
                   {region.name}
                 </LinkRouter>

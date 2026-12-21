@@ -123,7 +123,7 @@ const LocationsPage = () => {
                   <Typography
                     component="h1"
                     sx={{
-                      fontFamily: '"Bricolage Grotesque", Inter, sans-serif',
+                      fontFamily: 'fontFamilyDisplay',
                       fontWeight: 700,
                       fontSize: { xs: '36px', md: '52px' },
                       letterSpacing: '-0.03em',
@@ -193,7 +193,7 @@ const LocationsPage = () => {
               <Box sx={{ mb: 2.5 }}>
                 <Typography
                   sx={{
-                    fontFamily: '"Bricolage Grotesque", Inter, sans-serif',
+                    fontFamily: 'fontFamilyDisplay',
                     fontWeight: 700,
                     fontSize: '1.125rem',
                     letterSpacing: '-0.02em',
@@ -267,7 +267,7 @@ const LocationsPage = () => {
                   </Typography>
                   <Typography
                     sx={{
-                      fontFamily: '"Bricolage Grotesque", Inter, sans-serif',
+                      fontFamily: 'fontFamilyDisplay',
                       fontWeight: 700,
                       fontSize: '2.25rem',
                       letterSpacing: '-0.025em',

@@ -32,6 +32,11 @@ Search traffic depends on this. Keep the static HTML and the client in step.
   - To test carry-over offline, set `INDEXNOW_PREVIOUS_MANIFEST=<earlier dist manifest>`.
 - **IndexNow:** pings only run when `INDEXNOW_ENABLED=true`, which is set on the production build only.
 
+## Typography
+- Body and UI text: Inter (the theme default). Display text (hero names, section headings, big numbers): Space Grotesk, set once as `theme.typography.fontFamilyDisplay` in `src/config/theme.ts`.
+- Use it in `sx` as `fontFamily: 'fontFamilyDisplay'`, never a hard-coded font name. Fonts are self-hosted via `@fontsource` (weights 600 and 700 for Space Grotesk), imported in `src/main.tsx`.
+
 ## Docs
 - `docs/seo-project.md`: background on the prerender approach. Its code samples are outdated; the files above are the source of truth.
+- `docs/site-updates-v2.md`: the May 2026 visual refresh handoff. Its display font (Bricolage Grotesque) was replaced by Space Grotesk in Dec 2026; see the note in its Typography section.
 - `docs/surf-condition-criteria.md`, `data-flow-and-component-hierarchy.md`, `home-page-variations.md`.

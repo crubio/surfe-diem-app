@@ -86,7 +86,7 @@ const SpotsPage = () => {
             <Typography
               component="h2"
               sx={{
-                fontFamily: '"Bricolage Grotesque", Inter, sans-serif',
+                fontFamily: 'fontFamilyDisplay',
                 fontWeight: 700,
                 fontSize: { xs: '28px', md: '36px' },
                 letterSpacing: '-0.025em',
@@ -142,7 +142,7 @@ const SpotsPage = () => {
             <Box key={subregion} sx={{ mb: 4 }}>
               <Typography
                 sx={{
-                  fontFamily: '"Bricolage Grotesque", Inter, sans-serif',
+                  fontFamily: 'fontFamilyDisplay',
                   fontWeight: 700,
                   fontSize: { xs: '16px', sm: '18px' },
                   letterSpacing: '-0.01em',

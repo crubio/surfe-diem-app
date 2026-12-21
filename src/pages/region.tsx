@@ -28,7 +28,7 @@ import {
 const COVERAGE_LABEL = { full: 'Swell forecast', partial: 'Wave forecast' } as const;
 
 const headingSx = {
-  fontFamily: '"Bricolage Grotesque", Inter, sans-serif',
+  fontFamily: 'fontFamilyDisplay',
   fontWeight: 700,
   fontSize: '1.125rem',
   letterSpacing: '-0.02em',
@@ -126,7 +126,7 @@ const RegionPage = () => {
           <Typography
             component="h1"
             sx={{
-              fontFamily: '"Bricolage Grotesque", Inter, sans-serif',
+              fontFamily: 'fontFamilyDisplay',
               fontWeight: 700,
               fontSize: { xs: '32px', md: '48px' },
               letterSpacing: '-0.03em',

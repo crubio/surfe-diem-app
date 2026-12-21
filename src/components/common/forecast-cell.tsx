@@ -50,7 +50,7 @@ export const ForecastCell = ({ row, theme, tokens }: ForecastCellProps) => {
 
         <Typography
           sx={{
-            fontFamily: '"Bricolage Grotesque", Inter, sans-serif',
+            fontFamily: 'fontFamilyDisplay',
             fontWeight: 700,
             fontSize: '2.125rem',
             letterSpacing: '-0.04em',

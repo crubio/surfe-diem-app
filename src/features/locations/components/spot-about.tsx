@@ -61,7 +61,7 @@ export const SpotAbout = ({ spot }: SpotAboutProps) => {
           <Typography
             component="h2"
             sx={{
-              fontFamily: '"Bricolage Grotesque", Inter, sans-serif',
+              fontFamily: 'fontFamilyDisplay',
               fontWeight: 700,
               fontSize: '1.125rem',
               letterSpacing: '-0.02em',
