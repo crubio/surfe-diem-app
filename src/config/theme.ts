@@ -52,8 +52,8 @@ export const getThemeOptions = (mode: 'light' | 'dark'): ThemeOptions => ({
             paper: '#ffffff',
           },
           primary: {
-            main: '#0097a7',
-            dark: '#006978',
+            main: '#00778a',
+            dark: '#005a6b',
             light: '#1ed6e6',
           },
           secondary: {
@@ -66,7 +66,7 @@ export const getThemeOptions = (mode: 'light' | 'dark'): ThemeOptions => ({
             secondary: '#496e7c',
           },
           divider: 'rgba(0,90,110,0.08)',
-          success: { main: '#4caf50' },
+          success: { main: '#2e7d32' },
           warning: { main: '#ff9800' },
           error: { main: '#f44336' },
           info: { main: '#2196f3' },
@@ -119,7 +119,7 @@ export const getThemeOptions = (mode: 'light' | 'dark'): ThemeOptions => ({
 export const colorTokens = {
   light: {
     bgSoft: '#dff0f6',
-    textTertiary: '#7a98a4',
+    textTertiary: '#4f6d7a',
     rule: 'rgba(0,90,110,0.08)',
     ruleHi: 'rgba(0,90,110,0.18)',
     accentDark: '#006978',
@@ -128,7 +128,7 @@ export const colorTokens = {
   },
   dark: {
     bgSoft: '#0a1d27',
-    textTertiary: '#4a6a7a',
+    textTertiary: '#7f9eab',
     rule: 'rgba(255,255,255,0.08)',
     ruleHi: 'rgba(255,255,255,0.14)',
     accentDark: '#1ed6e6',

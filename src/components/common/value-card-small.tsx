@@ -17,7 +17,7 @@ const ValueCardSmall = (props: ValueCardSmallProps) => {
             <Loading />
           ) : props.value ? (
             <>
-              <Typography variant="h6" color="primary.main" sx={{ fontWeight: 'bold', fontSize: '2.25rem' }}>
+              <Typography variant="h6" component="div" color="primary.main" sx={{ fontWeight: 'bold', fontSize: '2.25rem' }}>
                 {props.value}
               </Typography>
               <Typography variant="caption" color="text.secondary">

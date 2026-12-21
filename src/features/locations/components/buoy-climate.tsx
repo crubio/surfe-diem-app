@@ -18,7 +18,7 @@ export const BuoyClimate = ({ buoy }: BuoyClimateProps) => {
   const theme = useTheme();
   const { mode } = useColorMode();
   const tokens = colorTokens[mode];
-  const { data: climatology } = useClimatology();
+  const { data: climatology, isPending } = useClimatology();
   const entry = climatology?.[buoy.location_id];
 
   const content = useMemo(() => {
@@ -32,6 +32,8 @@ export const BuoyClimate = ({ buoy }: BuoyClimateProps) => {
     };
   }, [entry, buoy]);
 
+  // Hold the section's space while climatology loads so the sections below don't jump
+  if (isPending) return <Paper aria-hidden="true" sx={{ minHeight: { xs: 740, md: 520 } }} />;
   if (!content) return null;
 
   return (

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Box, Paper, Typography, useTheme } from '@mui/material';
-import { LinkRouter, Loading, PageContainer, SEO, StaticFallback } from 'components';
+import { LinkRouter, PageContainer, SEO, StaticFallback, StaticPlaceholder } from 'components';
 import { useRegions } from 'hooks';
 import { useColorMode } from 'providers/theme-provider';
 import { colorTokens } from 'config/theme';
@@ -31,7 +31,7 @@ const BuoysPage = () => {
       {isError ? (
         <StaticFallback error={error} />
       ) : isLoading || !data ? (
-        <Loading />
+        <StaticPlaceholder />
       ) : (
         <PageContainer maxWidth="XL" padding="MEDIUM" marginBottom={20}>
           <Paper sx={{ p: 3.5, mb: 3 }}>

@@ -101,7 +101,7 @@ const DashboardCard: React.FC<DashboardCardProps> = ({
     >
       <CardContent>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
-          <Typography variant="h6" gutterBottom sx={{ color: colors.title }}>
+          <Typography variant="h6" component="h2" gutterBottom sx={{ color: colors.title }}>
             {title}
           </Typography>
           {score && (
@@ -148,7 +148,7 @@ const DashboardCard: React.FC<DashboardCardProps> = ({
       ) : isError ? (
         <Card>
           <CardContent>
-            <Typography variant="h6" color="text.secondary" gutterBottom>
+            <Typography variant="h6" component="h2" color="text.secondary" gutterBottom>
               {title}
             </Typography>
             <NoData message="No data available" />

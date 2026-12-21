@@ -241,13 +241,19 @@ export const formatMiles = (miles) => (miles < 1 ? '<1 mi' : `${Math.round(miles
  * Places within NEARBY_RADIUS_MI of a point, nearest first, each with `distance` (mi).
  * Items need numeric latitude/longitude; `excludeKey` drops the place itself.
  */
-export const nearestTo = (items, lat, lng, { limit, keyOf = (item) => item.id, excludeKey } = {}) =>
-  items
-    .filter((item) => keyOf(item) !== excludeKey)
-    .map((item) => ({ ...item, distance: milesBetween(lat, lng, item.latitude, item.longitude) }))
-    .filter((item) => item.distance < NEARBY_RADIUS_MI)
-    .sort((a, b) => a.distance - b.distance)
-    .slice(0, limit);
+export const nearestTo = (items, lat, lng, { limit, keyOf = (item) => item.id, excludeKey } = {}) => {
+  // The great-circle distance is at least the latitude difference times the Earth's
+  // radius, so anything further than that in latitude can be skipped before the
+  // full calculation (and the object copy). Region pages call this for every buoy.
+  const maxDLat = (NEARBY_RADIUS_MI / EARTH_RADIUS_MI) * (180 / Math.PI);
+  const out = [];
+  for (const item of items) {
+    if (Math.abs(item.latitude - lat) >= maxDLat || keyOf(item) === excludeKey) continue;
+    const distance = milesBetween(lat, lng, item.latitude, item.longitude);
+    if (distance < NEARBY_RADIUS_MI) out.push({ ...item, distance });
+  }
+  return out.sort((a, b) => a.distance - b.distance).slice(0, limit);
+};
 
 /**
  * True when at least one spot is within NEARBY_RADIUS_MI of the buoy. Buoys with

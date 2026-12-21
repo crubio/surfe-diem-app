@@ -1,18 +1,25 @@
+import { lazy, Suspense, type ReactNode } from "react";
+import { StaticPlaceholder } from "components";
 import { MaintenanceCard } from "@features/cards/maintenance_card";
 import ErrorPage from "pages/error";
 import Home from "pages/home";
 import { createBrowserRouter, useRouteError } from "react-router-dom";
 import { MAINTENANCE_MODE } from "config";
-import LocationsPage from "pages/locations";
-import MapPage from "pages/map";
 import { AppWrapper } from "./wrapper";
-import SpotPage from "pages/spot";
-import SurfSpotsPage from "pages/spots";
-import RegionPage from "pages/region";
-import BuoysPage from "pages/buoys";
-import AboutPage from "pages/about";
+
+const LocationsPage = lazy(() => import("pages/locations"));
+const MapPage = lazy(() => import("pages/map"));
+const SpotPage = lazy(() => import("pages/spot"));
+const SurfSpotsPage = lazy(() => import("pages/spots"));
+const RegionPage = lazy(() => import("pages/region"));
+const BuoysPage = lazy(() => import("pages/buoys"));
+const AboutPage = lazy(() => import("pages/about"));
 
 const isMaintenanceMode = MAINTENANCE_MODE === 'true' ? true : false;
+
+const Lazy = ({ children }: { children: ReactNode }) => (
+  <Suspense fallback={<StaticPlaceholder />}>{children}</Suspense>
+);
 
 function RootBoundary() {
   const error = useRouteError();
@@ -31,31 +38,31 @@ export const router = createBrowserRouter([
           },
           {
             path: "location/:locationId",
-            element: <LocationsPage />,
+            element: <Lazy><LocationsPage /></Lazy>,
           },
           {
             path: "spots",
-            element: <SurfSpotsPage />,
+            element: <Lazy><SurfSpotsPage /></Lazy>,
           },
           {
             path: "spots/:regionSlug",
-            element: <RegionPage />,
+            element: <Lazy><RegionPage /></Lazy>,
           },
           {
             path: "buoys",
-            element: <BuoysPage />,
+            element: <Lazy><BuoysPage /></Lazy>,
           },
           {
             path: "spot/:spotId",
-            element: <SpotPage />,
+            element: <Lazy><SpotPage /></Lazy>,
           },
           {
             path: "map",
-            element: <MapPage />,
+            element: <Lazy><MapPage /></Lazy>,
           },
           {
             path: "about",
-            element: <AboutPage />,
+            element: <Lazy><AboutPage /></Lazy>,
           }
         ]
       }    ]);

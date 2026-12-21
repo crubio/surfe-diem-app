@@ -20,7 +20,7 @@ const SearchCard = ({
   placeholder
 }: SearchCardProps) => (
   <Box>
-    <Typography variant="h6" sx={{ mb: 1 }}>
+    <Typography variant="h6" component="h2" sx={{ mb: 1 }}>
       {label}
     </Typography>
     {items && items.length > 0 && (
