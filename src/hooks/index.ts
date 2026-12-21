@@ -4,3 +4,5 @@ export * from './useNWSForecast';
 export * from './useMLForecast';
 export * from './useTideData';
 export * from './useLocationData';export * from './useConditions';
+
+export * from './useRegions';

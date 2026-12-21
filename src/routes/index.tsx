@@ -8,6 +8,8 @@ import MapPage from "pages/map";
 import { AppWrapper } from "./wrapper";
 import SpotPage from "pages/spot";
 import SurfSpotsPage from "pages/spots";
+import RegionPage from "pages/region";
+import BuoysPage from "pages/buoys";
 import AboutPage from "pages/about";
 
 const isMaintenanceMode = MAINTENANCE_MODE === 'true' ? true : false;
@@ -34,6 +36,14 @@ export const router = createBrowserRouter([
           {
             path: "spots",
             element: <SurfSpotsPage />,
+          },
+          {
+            path: "spots/:regionSlug",
+            element: <RegionPage />,
+          },
+          {
+            path: "buoys",
+            element: <BuoysPage />,
           },
           {
             path: "spot/:spotId",

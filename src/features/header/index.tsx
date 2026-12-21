@@ -36,10 +36,11 @@ export default function SearchAppBar() {
   const [searchOpen, setSearchOpen] = useState<boolean>(false)
   // Used to make sure the query is unique if the same params are used
   const [queryId, setQueryId] = useState<number>(random(1, 1000))
-  const pages: (keyof typeof pageMap)[] = ['Explore', 'Surf Spots', 'About'];
+  const pages: (keyof typeof pageMap)[] = ['Explore', 'Surf Spots', 'Buoys', 'About'];
   const pageMap = {
     'Explore': '/map',
     'Surf Spots': '/spots',
+    'Buoys': '/buoys',
     'About': '/about'
   }
   

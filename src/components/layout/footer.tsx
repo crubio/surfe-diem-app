@@ -42,6 +42,7 @@ export default function Footer() {
         <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap', alignItems: 'center' }}>
           <LinkRouter to="/" sx={{ fontSize: '0.875rem', color: tokens.textTertiary, textDecoration: 'none', '&:hover': { color: 'primary.main' } }}>Dashboard</LinkRouter>
           <LinkRouter to="/spots" sx={{ fontSize: '0.875rem', color: tokens.textTertiary, textDecoration: 'none', '&:hover': { color: 'primary.main' } }}>Spots</LinkRouter>
+          <LinkRouter to="/buoys" sx={{ fontSize: '0.875rem', color: tokens.textTertiary, textDecoration: 'none', '&:hover': { color: 'primary.main' } }}>Buoys</LinkRouter>
           <LinkRouter to="/map" sx={{ fontSize: '0.875rem', color: tokens.textTertiary, textDecoration: 'none', '&:hover': { color: 'primary.main' } }}>Map</LinkRouter>
           <LinkRouter to="/about" sx={{ fontSize: '0.875rem', color: tokens.textTertiary, textDecoration: 'none', '&:hover': { color: 'primary.main' } }}>About</LinkRouter>
           <Link href="mailto:contact@surfe-diem.com" sx={{ fontSize: '0.875rem', color: tokens.textTertiary, textDecoration: 'none', '&:hover': { color: 'primary.main' } }}>Contact</Link>
