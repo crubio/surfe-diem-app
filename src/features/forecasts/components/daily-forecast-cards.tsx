@@ -88,7 +88,7 @@ export const DailyForecastCards = ({ days, tideAvailable = true, isLoading, time
           {/* Day + date */}
           <Typography
             sx={{
-              fontFamily: '"Bricolage Grotesque", Inter, sans-serif',
+              fontFamily: 'fontFamilyDisplay',
               fontWeight: 700,
               fontSize: '0.9375rem',
               mb: 0.25,
@@ -105,7 +105,7 @@ export const DailyForecastCards = ({ days, tideAvailable = true, isLoading, time
             <Box sx={{ mb: 1.25 }}>
               <Typography
                 sx={{
-                  fontFamily: '"Bricolage Grotesque", Inter, sans-serif',
+                  fontFamily: 'fontFamilyDisplay',
                   fontWeight: 700,
                   fontSize: '1.5rem',
                   letterSpacing: '-0.03em',
@@ -129,7 +129,7 @@ export const DailyForecastCards = ({ days, tideAvailable = true, isLoading, time
             <Box sx={{ mb: 1.25 }}>
               <Typography
                 sx={{
-                  fontFamily: '"Bricolage Grotesque", Inter, sans-serif',
+                  fontFamily: 'fontFamilyDisplay',
                   fontWeight: 700,
                   fontSize: '1.5rem',
                   letterSpacing: '-0.03em',

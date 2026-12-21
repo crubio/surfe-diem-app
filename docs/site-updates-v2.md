@@ -56,6 +56,8 @@ Condition chip colors (Good/Fair/Poor/Info) are unchanged from the existing them
 
 ### Typography
 
+> **Update, Dec 2026:** the display face is now **Space Grotesk**, not Bricolage Grotesque. Bricolage felt too unusual at large sizes. A side-by-side of nine Google Fonts on the spot page picked Space Grotesk: still distinctive, with squared, gauge-like numbers that suit the data. It is set once as `theme.typography.fontFamilyDisplay` in `src/config/theme.ts`, and the sizes and weights below still apply. The Bricolage details below are kept as the original handoff.
+
 Add **Bricolage Grotesque** (variable, opsz+wdth+wght axes) as the display face. Inter stays for body and UI.
 
 ```

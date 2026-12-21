@@ -5,9 +5,11 @@ import { ThemeOptions } from '@mui/material';
 declare module '@mui/material/styles' {
   interface TypographyVariants {
     eyebrow: React.CSSProperties;
+    fontFamilyDisplay: string;
   }
   interface TypographyVariantsOptions {
     eyebrow?: React.CSSProperties;
+    fontFamilyDisplay?: string;
   }
 }
 declare module '@mui/material/Typography' {
@@ -74,6 +76,9 @@ export const getThemeOptions = (mode: 'light' | 'dark'): ThemeOptions => ({
   },
   typography: {
     fontFamily: 'Inter, system-ui, Avenir, Helvetica, Arial, sans-serif',
+    // Brand display face for hero names, section headings and big numbers. Use it in sx as
+    // fontFamily: 'fontFamilyDisplay' (MUI looks the name up in theme.typography).
+    fontFamilyDisplay: '"Space Grotesk", Inter, system-ui, sans-serif',
     h2: { fontWeight: 700 },
     h3: { fontWeight: 700 },
     h4: { fontWeight: 700 },

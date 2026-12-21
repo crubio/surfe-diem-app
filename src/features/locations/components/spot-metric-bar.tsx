@@ -164,7 +164,7 @@ export const SpotMetricBar = ({
       <Box sx={{ mb: 2.5 }}>
         <Typography
           sx={{
-            fontFamily: '"Bricolage Grotesque", Inter, sans-serif',
+            fontFamily: 'fontFamilyDisplay',
             fontWeight: 700,
             fontSize: '1.125rem',
             letterSpacing: '-0.02em',

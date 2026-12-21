@@ -42,7 +42,7 @@ export const WeatherWind = ({ weatherData, isLoading = false }: WeatherWindProps
       <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1, mb: 0.5 }}>
         <Typography
           sx={{
-            fontFamily: '"Bricolage Grotesque", Inter, sans-serif',
+            fontFamily: 'fontFamilyDisplay',
             fontWeight: 700,
             fontSize: '4.5rem',
             letterSpacing: '-0.04em',

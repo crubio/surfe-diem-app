@@ -260,7 +260,7 @@ const SpotPage = () => {
                     </Typography>
                     <Typography
                       sx={{
-                        fontFamily: '"Bricolage Grotesque", Inter, sans-serif',
+                        fontFamily: 'fontFamilyDisplay',
                         fontWeight: 700,
                         fontSize: '2.25rem',
                         letterSpacing: '-0.025em',

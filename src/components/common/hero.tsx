@@ -113,7 +113,7 @@ const HeroSection = ({ image, heading, body = 'Real-time conditions and current 
     <Typography
       component="h1"
       sx={{
-        fontFamily: '"Bricolage Grotesque", Inter, sans-serif',
+        fontFamily: 'fontFamilyDisplay',
         fontWeight: 700,
         letterSpacing: '-0.035em',
         color: 'white',

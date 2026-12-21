@@ -66,7 +66,7 @@ const MetricTileLoaded = ({
         </Box>
         <Typography
           sx={{
-            fontFamily: '"Bricolage Grotesque", Inter, sans-serif',
+            fontFamily: 'fontFamilyDisplay',
             fontWeight: 700,
             fontSize: '2rem',
             letterSpacing: '-0.03em',

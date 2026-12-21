@@ -206,7 +206,7 @@ const SpotHero = ({
           <Typography
             component="h1"
             sx={{
-              fontFamily: '"Bricolage Grotesque", Inter, sans-serif',
+              fontFamily: 'fontFamilyDisplay',
               fontWeight: 700,
               fontSize: { xs: '48px', md: '72px', lg: '84px' },
               lineHeight: 0.94,

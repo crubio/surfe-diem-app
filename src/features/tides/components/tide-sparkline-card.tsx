@@ -63,7 +63,7 @@ export const TideSparklineCard = ({ predictions, stationId, timezone = DEFAULT_T
 
       <Typography
         sx={{
-          fontFamily: '"Bricolage Grotesque", Inter, sans-serif',
+          fontFamily: 'fontFamilyDisplay',
           fontWeight: 700,
           fontSize: '3.5rem',
           letterSpacing: '-0.04em',
@@ -122,7 +122,7 @@ export const TideSparklineCard = ({ predictions, stationId, timezone = DEFAULT_T
           <Box key={i} sx={{ textAlign: 'center' }}>
             <Typography
               sx={{
-                fontFamily: '"Bricolage Grotesque", Inter, sans-serif',
+                fontFamily: 'fontFamilyDisplay',
                 fontWeight: 700,
                 fontSize: '1rem',
                 color: tokens.accentDark,

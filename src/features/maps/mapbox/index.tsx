@@ -412,7 +412,7 @@ export const MapBox = (props: MapProps) => {
                 <Box sx={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
                   <Typography
                     sx={{
-                      fontFamily: '"Bricolage Grotesque", Inter, sans-serif',
+                      fontFamily: 'fontFamilyDisplay',
                       fontWeight: 600,
                       fontSize: 14,
                       color: theme.palette.text.primary,
@@ -549,7 +549,7 @@ export const MapBox = (props: MapProps) => {
               </Typography>
               <Typography
                 sx={{
-                  fontFamily: '"Bricolage Grotesque", Inter, sans-serif',
+                  fontFamily: 'fontFamilyDisplay',
                   fontWeight: 700,
                   fontSize: 20,
                   letterSpacing: '-0.02em',
