@@ -2,13 +2,22 @@ import { getGeoJsonLocations, getSurfSpotsGeoJson } from "@features/locations/ap
 import { useQuery } from "@tanstack/react-query"
 import { SEO } from "components"
 import { useEffect, useState, lazy, Suspense, useMemo } from "react"
-import { Box, CircularProgress, Typography, useTheme } from "@mui/material"
+import { Box, Skeleton, Typography, useTheme } from "@mui/material"
 import { useColorMode } from "providers/theme-provider"
 import { colorTokens } from "config/theme"
 import { STATIC_PAGES } from "config/seo-meta"
 
 // Lazy load the map component to reduce initial bundle size
 const MapBox = lazy(() => import("@features/maps").then(module => ({ default: module.MapBox })))
+
+/** Reserves the map's exact height (same as the loaded MapBox container) so the page doesn't jump */
+const MapSkeleton = () => (
+  <Skeleton
+    variant="rounded"
+    aria-label="Loading map"
+    sx={{ width: '100%', height: { xs: '500px', md: '700px', lg: '860px' } }}
+  />
+);
 
 const MapPage = () => {
   const [coords, setCoords] = useState<[number, number] | null>(null)
@@ -84,14 +93,7 @@ const MapPage = () => {
       <Box sx={{ px: { xs: 1, md: 3 }, pb: 4 }}>
         {geoJson && locationsGeoJson && isLocationsFetched ? (
           <Suspense fallback={
-            <Box sx={{
-              display: 'flex', alignItems: 'center', gap: 1.5,
-              height: { xs: '500px', md: '700px', lg: '860px' },
-              justifyContent: 'center',
-            }}>
-              <CircularProgress size={20} />
-              <Typography sx={{ fontSize: '0.875rem', color: tokens.textTertiary }}>Loading map...</Typography>
-            </Box>
+            <MapSkeleton />
           }>
             <MapBox
               geoJson={geoJson}
@@ -117,14 +119,7 @@ const MapPage = () => {
             </Typography>
           </Box>
         ) : (
-          <Box sx={{
-            display: 'flex', alignItems: 'center', gap: 1.5,
-            height: { xs: '500px', md: '700px', lg: '860px' },
-            justifyContent: 'center',
-          }}>
-            <CircularProgress size={20} />
-            <Typography sx={{ fontSize: '0.875rem', color: tokens.textTertiary }}>Loading map...</Typography>
-          </Box>
+          <MapSkeleton />
         )}
       </Box>
     </>

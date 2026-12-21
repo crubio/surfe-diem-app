@@ -1,4 +1,4 @@
-import { Box, Typography, useTheme } from '@mui/material';
+import { Box, Skeleton, Typography, useTheme } from '@mui/material';
 import type { TideState } from 'utils/tides';
 import { getTideDirectionDescription } from 'utils/tides';
 import { formatNoaaTime12h } from '../utils';
@@ -22,7 +22,8 @@ interface TideInlineProps {
 export const TideInline = ({ tideAvailable, currentState, isLoading, timezone = DEFAULT_TIMEZONE }: TideInlineProps) => {
   const theme = useTheme();
 
-  if (isLoading || tideAvailable === undefined) return null;
+  if (isLoading) return <Skeleton aria-hidden="true" variant="rounded" width="100%" height={20} />;
+  if (tideAvailable === undefined) return null;
 
   const label = (
     <Box component="span" sx={{ fontWeight: 700, color: theme.palette.text.primary }}>

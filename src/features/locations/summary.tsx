@@ -10,7 +10,7 @@ import { LocationOn } from '@mui/icons-material';
 import { useQuery } from '@tanstack/react-query';
 import { getLatestObservation, getLocation } from './api/locations';
 import { formatLatLong } from 'utils/common';
-import { Loading } from 'components';
+import { CardSkeleton } from 'components';
 import { Link } from 'react-router-dom';
 
 interface SummaryProps {
@@ -54,7 +54,7 @@ const Summary = ({ location_id }: SummaryProps) => {
   return (
     <>
       { isPending ? (
-        <Loading />
+        <CardSkeleton rows={4} />
       ) : (
         <Card data-testid="location-summary-card"
           sx={{ 

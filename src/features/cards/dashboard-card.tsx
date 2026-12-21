@@ -2,7 +2,7 @@
 import React from 'react';
 import { Card, CardContent, Chip, Typography, Box, useTheme } from '@mui/material';
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
-import { Loading } from 'components';
+import { CardSkeleton } from 'components';
 
 interface Score {
   label: string;
@@ -23,6 +23,8 @@ interface DashboardCardProps {
   children?: React.ReactNode;
   description?: string;
   isLoading?: boolean;
+  /** Detail rows the skeleton reserves under the headline (match what the loaded card shows) */
+  skeletonRows?: number;
   isError?: boolean;
   inverted?: boolean;
 }
@@ -57,6 +59,7 @@ const DashboardCard: React.FC<DashboardCardProps> = ({
   children,
   description,
   isLoading,
+  skeletonRows,
   isError,
   inverted = false,
 }) => {
@@ -144,7 +147,7 @@ const DashboardCard: React.FC<DashboardCardProps> = ({
   return (
     <>
       {isLoading ? (
-        <Loading />
+        <CardSkeleton inverted={inverted} rows={skeletonRows} />
       ) : isError ? (
         <Card>
           <CardContent>

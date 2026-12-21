@@ -1,4 +1,4 @@
-import { Box, Paper, Typography, useTheme } from '@mui/material';
+import { Box, Paper, Skeleton, Typography, useTheme } from '@mui/material';
 import { useColorMode } from 'providers/theme-provider';
 import { colorTokens } from 'config/theme';
 import { getSwellDirectionText } from 'utils/swell';
@@ -17,6 +17,31 @@ interface DailyForecastCardsProps {
   timezone?: string;
 }
 
+/** Same grid / scroll strip and card padding as the loaded cards, one placeholder card per day */
+const DAILY_SKELETON_BODY_HEIGHT = 155;
+
+const DailyForecastSkeleton = () => (
+  <Box
+    aria-hidden="true"
+    sx={{
+      display: { xs: 'flex', md: 'grid' },
+      gridTemplateColumns: { md: 'repeat(5, 1fr)' },
+      gap: 1.5,
+      overflowX: { xs: 'hidden', md: 'visible' },
+      pb: { xs: 1, md: 0 },
+    }}
+  >
+    {[0, 1, 2, 3, 4].map((i) => (
+      <Paper key={i} sx={{ p: 2.25, minWidth: { xs: '78%', sm: '45%', md: 0 }, flex: { xs: '0 0 auto', md: 'initial' } }}>
+        <Skeleton variant="rounded" width="40%" height={16} sx={{ mb: 0.5 }} />
+        <Skeleton variant="rounded" width="70%" height={12} sx={{ mb: 1.5 }} />
+        <Skeleton variant="rounded" width="50%" height={24} sx={{ mb: 1 }} />
+        <Skeleton variant="rounded" width="100%" height={DAILY_SKELETON_BODY_HEIGHT} />
+      </Paper>
+    ))}
+  </Box>
+);
+
 /**
  * Text-based multi-day forecast — a card per day, dense by design (this is the
  * "simplify" ask, not a second hero widget). Desktop: a grid, one column per
@@ -28,11 +53,7 @@ export const DailyForecastCards = ({ days, tideAvailable = true, isLoading, time
   const tokens = colorTokens[mode];
 
   if (isLoading) {
-    return (
-      <Paper sx={{ p: 3 }}>
-        <Typography color="text.secondary">Loading 5-day forecast...</Typography>
-      </Paper>
-    );
+    return <DailyForecastSkeleton />;
   }
 
   if (!days.length) {

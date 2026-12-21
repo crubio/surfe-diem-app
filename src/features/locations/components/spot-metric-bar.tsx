@@ -113,6 +113,7 @@ export const SpotMetricBar = ({
         : 'Peak period in seconds of the dominant swell, from the NWS forecast.',
       value: swellPeriod ? `${Math.round(swellPeriod)}s` : null,
       sub: periodMeasured && !buoySwell ? measuredNote : undefined,
+      reserveSub: true,
       isLoading: !leading && (isNWSLoading || isConditionsLoading),
     },
     {
@@ -133,6 +134,7 @@ export const SpotMetricBar = ({
     {
       label: 'Swell power',
       value: formatSwellPower(conditions?.swell_power),
+      reserveSub: true, // value + band line, about the height of a footnote tile
       info: (
         <SwellPowerInfo
           power={conditions?.swell_power}

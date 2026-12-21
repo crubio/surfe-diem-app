@@ -18,6 +18,12 @@ export const QUERY_CONFIG = {
     LONG: 60 * 60 * 1000,    // 1 hour
   },
   
+  // Persisted (localStorage) query cache
+  PERSIST: {
+    MAX_AGE: 24 * 60 * 60 * 1000, // 24 hours; default gcTime must be >= this
+    CACHE_VERSION: 'v1',          // bump when cached response shapes change to drop old caches
+  },
+
   // Retry settings
   RETRY: {
     DEFAULT: 3,

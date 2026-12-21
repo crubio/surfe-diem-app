@@ -1,12 +1,14 @@
 import { Box, Tooltip, Typography } from '@mui/material';
 import type { ReactNode } from 'react';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
-import { Loading } from 'components/layout/loading';
+import { MetricTileSkeleton } from './metric-tile-skeleton';
 
 export interface MetricTileProps {
   label: string;
   value: string | null | undefined;
   isLoading: boolean;
+  /** While loading, reserve the footnote space this tile usually has once loaded */
+  reserveSub?: boolean;
   bgColor: string;
   textTertiary: string;
   accentColor: string;
@@ -17,10 +19,12 @@ export interface MetricTileProps {
   textSecondary?: string;
 }
 
-export const MetricTile = ({
+export const MetricTile = (props: MetricTileProps) =>
+  props.isLoading ? <MetricTileSkeleton bgColor={props.bgColor} reserveSub={props.reserveSub} /> : <MetricTileLoaded {...props} />;
+
+const MetricTileLoaded = ({
   label,
   value,
-  isLoading,
   bgColor,
   textTertiary,
   accentColor,
@@ -39,9 +43,6 @@ export const MetricTile = ({
       backgroundColor: bgColor,
     }}
   >
-    {isLoading ? (
-      <Loading />
-    ) : (
       <>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 0.75 }}>
           <Typography
@@ -81,6 +82,5 @@ export const MetricTile = ({
           </Typography>
         )}
       </>
-    )}
   </Box>
 );

@@ -52,7 +52,7 @@ const DashboardHome = () => {
   }, []);
 
   // List of all location metadata
-  const {data: buoysResponse} = useQuery<ApiResponse<Buoy[]>>({
+  const {data: buoysResponse, isPending: isBuoysPending} = useQuery<ApiResponse<Buoy[]>>({
     queryKey: ['locations'],
     queryFn: async () => getLocations()
   });
@@ -60,7 +60,7 @@ const DashboardHome = () => {
   const buoys = buoysResponse?.status === 'success' ? buoysResponse.data : [];
   
   // List of all surf spots metadata
-  const {data: spotsResponse} = useQuery<ApiResponse<Spot[]>>({
+  const {data: spotsResponse, isPending: isSpotsPending} = useQuery<ApiResponse<Spot[]>>({
     queryKey: ['spots'],
     queryFn: async () => getSurfSpots()
   });
@@ -258,6 +258,7 @@ const DashboardHome = () => {
             {/* TODO: Refactor this card or make a new one */}
             <DashboardCard
               isLoading={isBatchLoading || isClosestSpotsLoading}
+              skeletonRows={1}
               isError={isBatchError || isClosestSpotsError || (!isBatchLoading && !isClosestSpotsLoading && !currentSwellData)}
               title="Primary swell"
               name={''}
@@ -293,6 +294,7 @@ const DashboardHome = () => {
             
             <DashboardCard
               isLoading={currentTide.isLoading}
+              skeletonRows={1}
               isError={currentTide.isError || isClosestSpotsError}
               title="Current tide"
               name={currentTideValue != null ? `${currentTideValue.toFixed(1)}ft` : ''}
@@ -302,6 +304,7 @@ const DashboardHome = () => {
             
             <DashboardCard
               isLoading={isBatchLoading || isClosestSpotsLoading}
+              skeletonRows={1}
               isError={isBatchError || isClosestSpotsError || (!isBatchLoading && !isClosestSpotsLoading && waterTempC == null)}
               title="Water temperature"
               name={waterTempC != null ? formatTemperature(waterTempC) : ''}
@@ -315,7 +318,8 @@ const DashboardHome = () => {
             />
             
             <DashboardCard
-              isLoading={isBatchLoading}
+              isLoading={isBatchLoading || isClosestSpotsLoading}
+              skeletonRows={3}
               isError={isBatchError || isClosestSpotsError || (!isBatchLoading && !isClosestSpotsLoading && !mostPowerful)}
               title="Most powerful swell"
               name={mostPowerful?.waveHeight ?? ''}
@@ -346,6 +350,7 @@ const DashboardHome = () => {
             doOnSelect={goToBuoyPage}
             type="buoy"
             placeholder="Search buoys..."
+            isLoading={isBuoysPending}
           />
           <SearchCard
             label="Find a spot"
@@ -354,6 +359,7 @@ const DashboardHome = () => {
             doOnSelect={goToSpotPage}
             type="spot"
             placeholder="Search surf spots..."
+            isLoading={isSpotsPending}
           />
         </DashboardGrid>
 
