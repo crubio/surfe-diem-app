@@ -1,7 +1,7 @@
 import { getLatestObservation, getLocation, getSurfSpotClosest } from "@features/locations/api/locations"
 import { Box, Button, Chip, Divider, Paper, Typography, useTheme } from "@mui/material"
 import { useQuery } from "@tanstack/react-query"
-import { SEO, BuoyStructuredData, PageContainer, StaticFallback } from "components"
+import { SEO, BuoyStructuredData, PageContainer, StaticFallback, StaticPlaceholder } from "components"
 import { useParams } from "react-router-dom"
 import { formatLatLong } from "utils/common"
 import { formatReadingAge } from "utils/timezone"
@@ -38,7 +38,7 @@ const LocationsPage = () => {
   });
 
   const latLong = formatLatLong(locationData?.location || "")
-  const { data: closestSpots } = useNearbySpots(latLong[0] || undefined, latLong[1] || undefined)
+  const { data: closestSpots, isPending: isSpotsPending } = useNearbySpots(latLong[0] || undefined, latLong[1] || undefined)
 
   // Buoys with no spots within the nearby radius are noindex (the build applies
   // the same rule). useNearbySpots swallows errors into [], so use a separate
@@ -100,7 +100,7 @@ const LocationsPage = () => {
           <BuoyStructuredData buoy={{ ...locationData, latitude: latLong[0], longitude: latLong[1] }} />
         </>
       )}
-      {isLocationError ? <StaticFallback error={error} /> : (
+      {isLocationError ? <StaticFallback error={error} /> : !locationData ? <StaticPlaceholder /> : (
         <PageContainer maxWidth="XL" padding="MEDIUM" marginBottom={20}>
 
           {/* Page header */}
@@ -230,7 +230,7 @@ const LocationsPage = () => {
           )}
 
           {/* Nearby spots; prerender-content.js renders the same list */}
-          <Box sx={{ mb: 2 }}>
+          <Box sx={{ mb: 2, minHeight: isSpotsPending ? { xs: 440, md: 320 } : undefined }}>
             <NearbyPlaces
               title={NEARBY_TEXT.buoyTitle}
               subtitle={NEARBY_TEXT.subtitle}

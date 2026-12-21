@@ -57,7 +57,9 @@ export const MetricTile = ({
           </Typography>
           {info ?? (tooltip && (
             <Tooltip title={tooltip} placement="bottom" arrow>
-              <InfoOutlinedIcon sx={{ fontSize: '0.8rem', color: textTertiary, cursor: 'help' }} />
+              <Box component="span" role="img" tabIndex={0} aria-label="More info" sx={{ display: 'inline-flex', cursor: 'help' }}>
+                <InfoOutlinedIcon sx={{ fontSize: '0.8rem', color: textTertiary }} />
+              </Box>
             </Tooltip>
           ))}
         </Box>

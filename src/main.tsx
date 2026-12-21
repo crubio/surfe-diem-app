@@ -4,6 +4,8 @@ import '@fontsource/inter/400.css';
 import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';
 import '@fontsource/inter/700.css';
+import '@fontsource/bricolage-grotesque/latin-600.css';
+import '@fontsource/bricolage-grotesque/latin-700.css';
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { AppProvider } from './providers/app'

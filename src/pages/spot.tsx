@@ -2,7 +2,7 @@ import { useMemo } from "react"
 import { Box, Button, Typography } from "@mui/material"
 import { useQuery } from "@tanstack/react-query"
 import { useParams } from "react-router-dom"
-import { SEO, SurfSpotStructuredData, PageContainer, StaticFallback } from "components"
+import { SEO, SurfSpotStructuredData, PageContainer, StaticFallback, StaticPlaceholder } from "components"
 import { LazySingleMap } from "@features/maps/lazy-single-map"
 import { WeatherInline } from "@features/weather/components/weather-inline"
 import { getCurrentWeather } from "@features/weather/api"
@@ -157,7 +157,7 @@ const SpotPage = () => {
 
             {/* Swell forecast: chart + 5-day text (toggled on mobile, both on desktop),
                 or the NDBC fallback observation when NWS has no coverage here */}
-            <Box sx={{ mb: 2 }}>
+            <Box sx={{ mb: 2, minHeight: isNWSLoading ? { xs: 458, md: 380 } : undefined }}>
               {nwsUnavailable && observation && ndbcFallbackStation ? (
                 <NDBCObservationCard stationId={ndbcFallbackStation} observation={observation} timezone={spotData.timezone} />
               ) : nwsHasNoWaveForecast ? (
@@ -295,6 +295,8 @@ const SpotPage = () => {
 
           </PageContainer>
         </>
+      ) : !isError ? (
+        <StaticPlaceholder />
       ) : null}
     </>
   )

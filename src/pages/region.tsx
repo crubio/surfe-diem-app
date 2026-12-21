@@ -1,7 +1,7 @@
 import { Box, Breadcrumbs, Divider, Paper, Typography, useTheme } from '@mui/material';
 import { Helmet } from 'react-helmet-async';
 import { useParams } from 'react-router-dom';
-import { LinkRouter, Loading, PageContainer, RegionStructuredData, SEO, StaticFallback } from 'components';
+import { LinkRouter, PageContainer, RegionStructuredData, SEO, StaticFallback, StaticPlaceholder } from 'components';
 import ErrorPage from 'pages/error';
 import { useClimatology, useRegions } from 'hooks';
 import { useColorMode } from 'providers/theme-provider';
@@ -82,7 +82,7 @@ const RegionPage = () => {
   const { data: climatology } = useClimatology();
 
   if (isError) return <StaticFallback error={error} />;
-  if (isLoading || !data) return <Loading />;
+  if (isLoading || !data) return <StaticPlaceholder />;
 
   const { regions, buoys, assignments } = data;
   const region = regions.find((r) => r.slug === regionSlug);

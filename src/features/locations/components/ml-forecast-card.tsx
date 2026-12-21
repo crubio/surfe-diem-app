@@ -66,7 +66,9 @@ export const MLForecastCard = ({ data }: MLForecastCardProps) => {
             placement="right"
             arrow
           >
-            <InfoOutlinedIcon sx={{ fontSize: '0.95rem', color: 'text.disabled', cursor: 'help' }} />
+            <Box component="span" role="img" tabIndex={0} aria-label="More info" sx={{ display: 'inline-flex', cursor: 'help' }}>
+              <InfoOutlinedIcon sx={{ fontSize: '0.95rem', color: 'text.disabled' }} />
+            </Box>
           </Tooltip>
         </Box>
       </Box>

@@ -23,7 +23,7 @@ const LocationPrompt = ({ onMouseEnter, onMouseLeave }: LocationPromptProps) => 
     >
       <CardContent>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
-          <Typography variant="h6" color="primary" gutterBottom>
+          <Typography variant="h6" component="h2" color="primary" gutterBottom>
             Personalized Recommendations
           </Typography>
           <Chip 

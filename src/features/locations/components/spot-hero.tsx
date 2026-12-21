@@ -186,6 +186,8 @@ const SpotHero = ({
 
         {/* Bottom: condition chip + spot name + readout + meta pills */}
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+          {/* Reserve the chip's height until the forecast arrives, so the title doesn't jump */}
+          {!current && <Box sx={{ height: 24 }} aria-hidden="true" />}
           {conditionScore && (
             <Box>
               <Chip

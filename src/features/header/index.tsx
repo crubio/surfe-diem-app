@@ -144,7 +144,7 @@ export default function SearchAppBar() {
           }}
         >
           {/* Logo - Responsive sizing */}
-          <Link href="/" underline="none" color="inherit" sx={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+          <Link href="/" aria-label="Surfe Diem home" underline="none" color="inherit" sx={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
             <SdBanner
               style={{
                 height: 36,
