@@ -1,10 +1,9 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Link as RouterLink } from 'react-router-dom';
+import { Box, Container, IconButton, Typography } from '@mui/material';
+import { ChevronLeft, ChevronRight } from '@mui/icons-material';
 import { Favorite, BuoyBatchData, BatchConditionsResult } from '../../types';
-import { Item } from '../layout/item';
-import { LinkRouter } from '../common/link-router';
-import { Typography, Box, Collapse, IconButton, useTheme } from '@mui/material';
 import { goToSpotPage, goToBuoyPage } from '../../utils/routing';
-import { ExpandMore, ExpandLess } from '@mui/icons-material';
 import { getSwellDirectionText } from 'utils/swell';
 import { getDisplaySwell } from 'utils/swell-power';
 import { metersToFeet } from 'utils/nws-parser';
@@ -13,126 +12,121 @@ interface FavoritesListProps {
   favorites: Favorite[];
   currentData?: {
     buoys?: BuoyBatchData[];
-    /** /batch-conditions results, same data as the dashboard's spot cards */
     spots?: BatchConditionsResult[];
   };
 }
 
+const ITEM_WIDTH = 184;
+
+const swellLine = (favorite: Favorite, data?: BuoyBatchData | BatchConditionsResult): string | null => {
+  if (!data) return null;
+
+  if (favorite.type === 'buoy') {
+    const observation = (data as BuoyBatchData).observation;
+    const swell = Array.isArray(observation) ? observation[1] : undefined;
+    if (!swell?.swell_height) return null;
+    return [swell.swell_height, swell.period && `${swell.period}s`, swell.direction].filter(Boolean).join(' • ');
+  }
+
+  const conditions = (data as BatchConditionsResult).conditions;
+  const swell = conditions ? getDisplaySwell(conditions) : null;
+  if (!swell) return null;
+  return [
+    `${metersToFeet(swell.heightM).toFixed(1)}ft`,
+    swell.periodS != null && `${Math.round(swell.periodS)}s`,
+    swell.direction != null && getSwellDirectionText(swell.direction),
+  ].filter(Boolean).join(' • ');
+};
+
 interface FavoriteItemProps {
   favorite: Favorite;
-  currentData?: BuoyBatchData | BatchConditionsResult;
-  type: 'spot' | 'buoy';
+  data?: BuoyBatchData | BatchConditionsResult;
 }
 
-const FavoriteItem: React.FC<FavoriteItemProps> = ({ favorite, currentData, type }) => {
-  const theme = useTheme();
-
-  const getConditions = () => {
-    if (!currentData) return null;
-    
-    if (type === 'buoy') {
-      // Type guard for buoy data
-      const buoyData = currentData as BuoyBatchData;
-      const observation = buoyData.observation;
-      if (!observation || !Array.isArray(observation)) return null;
-      
-      // Get swell data (index 1)
-      const swellData = observation[1]; // Swell observation
-      
-      return (
-        <Box sx={{ mt: 1 }}>
-          <Typography variant="body1" color="text.primary" sx={{ fontSize: { xs: '0.8rem', sm: '1.2rem', fontWeight: "bold" } }}>
-            {swellData && swellData.swell_height && `${swellData.swell_height}`}
-            {swellData && swellData.period && ` • ${swellData.period}s`}
-            {swellData && swellData.direction && ` • ${swellData.direction}`}
-          </Typography>
-        </Box>
-      );
-    } else {
-      // NWS primary swell, else the buoy's, same as the dashboard cards
-      const conditions = (currentData as BatchConditionsResult).conditions;
-      const swell = conditions ? getDisplaySwell(conditions) : null;
-      if (!swell) return null;
-
-      return (
-        <Box sx={{ mt: 1 }}>
-          <Typography variant="body1" color="text.primary" sx={{ fontSize: { xs: '0.8rem', sm: '1.2rem', fontWeight: "bold" } }}>
-            {`${metersToFeet(swell.heightM).toFixed(1)}ft`}
-            {swell.periodS != null && ` • ${Math.round(swell.periodS)}s`}
-            {swell.direction != null && ` • ${getSwellDirectionText(swell.direction)}`}
-          </Typography>
-        </Box>
-      );
-    }
-  };
-
-  const linkTo = type === 'spot' 
+/** Two-line card: name, then the swell reading (or the subregion when there is none). */
+const FavoriteItem: React.FC<FavoriteItemProps> = ({ favorite, data }) => {
+  const swell = swellLine(favorite, data);
+  const to = favorite.type === 'spot'
     ? goToSpotPage(favorite.id as number)
     : goToBuoyPage(favorite.id as string);
 
-  const getTypeColor = () => {
-    return type === 'spot' ? theme.palette.primary.main : theme.palette.secondary.main;
-  };
-
   return (
-    <Item sx={{ 
-      padding: { xs: '12px', sm: '16px' }, 
-      height: '100%',
-      display: 'flex',
-      flexDirection: 'column',
-      justifyContent: 'space-between',
-      borderLeft: `4px solid ${getTypeColor()}`,
-      transition: 'all 0.2s ease-in-out',
-      '&:hover': {
-        boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
-      }
-    }}>
-      <Box sx={{ flex: 1 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Typography 
-            variant="h6" 
-            component="div"
-            sx={{ 
-              fontSize: { xs: '1rem', sm: '1.125rem' },
-              fontWeight: 600
-            }}
-          >
-            <LinkRouter to={linkTo} style={{ textDecoration: 'none', color: 'inherit' }}>
-              {favorite.name}
-            </LinkRouter>
-          </Typography>
-        </Box>
-        
-        {favorite.subregion_name && (
-          <Typography 
-            variant="body2" 
-            color="text.secondary" 
-            sx={{ 
-              fontSize: { xs: '0.8rem', sm: '0.875rem' }
-            }}
-          >
-            {favorite.subregion_name}
-          </Typography>
-        )}
-        
-        {getConditions()}
-      </Box>
-    </Item>
+    <Box
+      component={RouterLink}
+      to={to}
+      title={favorite.subregion_name ? `${favorite.name}, ${favorite.subregion_name}` : favorite.name}
+      sx={{
+        height: '100%',
+        boxSizing: 'border-box',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'center',
+        minHeight: 52,
+        px: 1.5,
+        py: 0.75,
+        borderRadius: 1.5,
+        border: 1,
+        borderColor: 'divider',
+        borderLeft: 3,
+        borderLeftColor: favorite.type === 'spot' ? 'primary.main' : 'secondary.main',
+        bgcolor: 'background.default',
+        color: 'text.primary',
+        textDecoration: 'none',
+        transition: 'background-color 0.15s ease',
+        '&:hover': { bgcolor: 'action.hover' },
+        '&:focus-visible': { outline: 2, outlineColor: 'primary.main', outlineOffset: 2 },
+      }}
+    >
+      <Typography noWrap sx={{ fontSize: '0.875rem', fontWeight: 600, lineHeight: 1.3 }}>
+        {favorite.name}
+      </Typography>
+      {swell ? (
+        <Typography noWrap sx={{ fontFamily: 'fontFamilyDisplay', fontSize: '0.8125rem', fontWeight: 600, lineHeight: 1.3 }}>
+          {swell}
+        </Typography>
+      ) : (
+        <Typography noWrap color="text.secondary" sx={{ fontSize: '0.75rem', lineHeight: 1.3 }}>
+          {favorite.subregion_name || '—'}
+        </Typography>
+      )}
+    </Box>
   );
 };
 
-const ITEMS_PER_ROW = 5;
+/** Tracks whether a horizontal scroller has content hidden past either edge. */
+const useScrollEdges = (ref: React.RefObject<HTMLDivElement>, itemCount: number) => {
+  const [edges, setEdges] = useState({ start: false, end: false });
 
-export const FavoritesList: React.FC<FavoritesListProps> = ({
-  favorites,
-  currentData,
-}) => {
-  const [expanded, setExpanded] = useState(true);
-  const [showMore, setShowMore] = useState(false);
+  const update = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    // 1px slack absorbs sub-pixel scroll positions
+    setEdges({
+      start: el.scrollLeft > 1,
+      end: el.scrollLeft + el.clientWidth < el.scrollWidth - 1,
+    });
+  }, [ref]);
 
-  const firstRowItems = favorites.slice(0, ITEMS_PER_ROW);
-  const remainingItems = favorites.slice(ITEMS_PER_ROW);
-  const hasMore = favorites.length > ITEMS_PER_ROW;
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    update();
+    el.addEventListener('scroll', update, { passive: true });
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => {
+      el.removeEventListener('scroll', update);
+      observer.disconnect();
+    };
+  }, [ref, update, itemCount]);
+
+  return edges;
+};
+
+/** "My lineup": saved spots and buoys as one horizontally scrolling row, directly under the hero. */
+export const FavoritesList: React.FC<FavoritesListProps> = ({ favorites, currentData }) => {
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const edges = useScrollEdges(scrollerRef, favorites.length);
 
   const resolveData = (favorite: Favorite) => {
     if (favorite.type === 'spot') {
@@ -141,66 +135,77 @@ export const FavoritesList: React.FC<FavoritesListProps> = ({
     return currentData?.buoys?.find((b) => String(b.id) === String(favorite.id));
   };
 
-  const renderItems = (items: Favorite[]) => (
-    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', md: 'repeat(5, 1fr)' }, gap: { xs: 1, sm: 2 } }}>
-      {items.map((favorite) => (
-        <Box key={`${favorite.type}-${favorite.id}`}>
-          <FavoriteItem
-            favorite={favorite}
-            currentData={resolveData(favorite)}
-            type={favorite.type as 'spot' | 'buoy'}
-          />
-        </Box>
-      ))}
-    </Box>
-  );
+  const scrollByPage = (direction: 1 | -1) => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollBy({ left: direction * el.clientWidth * 0.8, behavior: reduceMotion ? 'auto' : 'smooth' });
+  };
+
+  // Fades only the edges that have more items behind them
+  const fade = 24;
+  const mask = `linear-gradient(to right, ${edges.start ? 'transparent' : '#000'} 0, #000 ${fade}px, #000 calc(100% - ${fade}px), ${edges.end ? 'transparent' : '#000'} 100%)`;
+
+  const arrowSx = {
+    display: { xs: 'none', sm: 'inline-flex' },
+    flexShrink: 0,
+    color: 'text.secondary',
+    '&.Mui-disabled': { opacity: 0.3 },
+  } as const;
 
   return (
-    <Box sx={{ mt: 3, mb: 3 }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-        <Typography variant="h5" component="h2" sx={{ fontWeight: 600 }}>
-          My lineup
-        </Typography>
-        <IconButton
-          onClick={() => setExpanded(!expanded)}
-          size="small"
-          aria-label={expanded ? 'Collapse my lineup' : 'Expand my lineup'}
-          sx={{ color: 'primary.main', '&:hover': { backgroundColor: 'rgba(25, 118, 210, 0.04)' } }}
-        >
-          {expanded ? <ExpandLess /> : <ExpandMore />}
-        </IconButton>
-      </Box>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        {favorites.length === 0
-          ? 'No favorites yet — add spots and buoys from their detail pages.'
-          : `${favorites.length} spot${favorites.length !== 1 ? 's' : ''} and buoy${favorites.length !== 1 ? 's' : ''} saved`}
-      </Typography>
+    <Box component="section" aria-label="My lineup" sx={{ bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider' }}>
+      <Container maxWidth="xl" sx={{ px: { xs: 2, sm: 3 }, py: 1, display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 1.5 } }}>
+        <Box sx={{ flexShrink: 0, display: 'flex', flexDirection: 'column', lineHeight: 1.1 }}>
+          <Typography component="h2" sx={{ fontFamily: 'fontFamilyDisplay', fontWeight: 700, fontSize: { xs: '0.875rem', sm: '1rem' }, whiteSpace: 'nowrap' }}>
+            My lineup
+          </Typography>
+          {favorites.length > 0 && (
+            <Typography color="text.secondary" sx={{ fontSize: '0.75rem' }}>
+              {favorites.length} saved
+            </Typography>
+          )}
+        </Box>
 
-      <Collapse in={expanded} timeout="auto">
-        {renderItems(firstRowItems)}
-        {hasMore && (
+        {favorites.length === 0 ? (
+          <Typography color="text.secondary" sx={{ fontSize: '0.875rem', py: 1.5 }}>
+            No favorites yet — add spots and buoys from their detail pages.
+          </Typography>
+        ) : (
           <>
-            <Collapse in={showMore} timeout="auto">
-              <Box sx={{ mt: 2 }}>
-                {renderItems(remainingItems)}
-              </Box>
-            </Collapse>
-            <Box sx={{ mt: 1, textAlign: 'right' }}>
-              <IconButton
-                onClick={() => setShowMore(!showMore)}
-                size="small"
-                aria-label={showMore ? 'Show fewer favorites' : 'Show more favorites'}
-                sx={{
-                  color: 'primary.main',
-                  '&:hover': { backgroundColor: 'rgba(25, 118, 210, 0.04)' }
-                }}
-              >
-                {showMore ? <ExpandLess /> : <ExpandMore />}
-              </IconButton>
+            <IconButton size="small" aria-label="Scroll lineup left" onClick={() => scrollByPage(-1)} disabled={!edges.start} sx={arrowSx}>
+              <ChevronLeft />
+            </IconButton>
+            <Box
+              ref={scrollerRef}
+              role="list"
+              sx={{
+                flex: 1,
+                minWidth: 0,
+                display: 'flex',
+                gap: 1,
+                py: 0.5,
+                overflowX: 'auto',
+                scrollSnapType: 'x proximity',
+                overscrollBehaviorX: 'contain',
+                scrollbarWidth: 'none',
+                '&::-webkit-scrollbar': { display: 'none' },
+                maskImage: mask,
+                WebkitMaskImage: mask,
+              }}
+            >
+              {favorites.map((favorite) => (
+                <Box key={`${favorite.type}-${favorite.id}`} role="listitem" sx={{ flex: `0 0 ${ITEM_WIDTH}px`, scrollSnapAlign: 'start' }}>
+                  <FavoriteItem favorite={favorite} data={resolveData(favorite)} />
+                </Box>
+              ))}
             </Box>
+            <IconButton size="small" aria-label="Scroll lineup right" onClick={() => scrollByPage(1)} disabled={!edges.end} sx={arrowSx}>
+              <ChevronRight />
+            </IconButton>
           </>
         )}
-      </Collapse>
+      </Container>
     </Box>
   );
-}; 
+};

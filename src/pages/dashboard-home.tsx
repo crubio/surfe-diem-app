@@ -1,7 +1,7 @@
 import sharks from "assets/sharks1.jpg";
 import { useQuery } from "@tanstack/react-query";
 import { getLocations, getSurfSpots, getBatchForecast, getSurfSpotClosest } from "@features/locations/api/locations";
-import { SEO, LocationPrompt, PageContainer, ContentWrapper } from "components";
+import { SEO, LocationPrompt, PageContainer } from "components";
 import { Helmet } from "react-helmet-async";
 import { Box, Typography } from "@mui/material";
 import { useNavigate } from "react-router-dom";
@@ -206,18 +206,17 @@ const DashboardHome = () => {
       {/* Hero Section */}
       <AskHero image={sharks} />
 
+      {/* My lineup sits flush under the hero, outside the padded page container */}
+      <FavoritesList
+        favorites={favorites}
+        currentData={favoritesData}
+      />
+
       <PageContainer
         maxWidth="XL"
         padding="MEDIUM"
         marginTop={{ xs: 1, sm: 0 }}
       >
-        {/* My Lineup (Favorites) - First row of content */}
-        <ContentWrapper>
-          <FavoritesList 
-            favorites={favorites}
-            currentData={favoritesData}
-          />
-        </ContentWrapper>
         {/* Current Conditions Dashboard */}
         <DashboardGrid 
           title="Today's picks"
