@@ -1,4 +1,4 @@
-import type { BatchConditionsResult, Buoy, BuoyBatchData, Favorite, FavoriteCreate, Spot } from '../types';
+import type { BatchConditionsResult, Buoy, BuoyBatchData, CurrentConditions, Favorite, FavoriteCreate, Spot } from '../types';
 import { buoyPlace } from '../config/seo-meta';
 import { transformConditionsToConditionResult, type ConditionScore } from './conditions';
 import { formatDirection } from './formatting';
@@ -47,8 +47,8 @@ const compassWords = (point: string): string => {
 };
 
 /** The reading as a screen reader should say it: "3.9 feet at 20 seconds, from the west-northwest" */
-export const spokenReading = ({ heightFt, periodS, direction }: LineupReading): string =>
-  `${heightFt.toFixed(1)} feet` +
+export const spokenReading = ({ heightFt, periodS, direction }: LineupReading, asRange = false): string =>
+  `${heightFt.toFixed(1)}${asRange ? ` to ${(heightFt + 1).toFixed(1)}` : ''} feet` +
   (periodS != null ? ` at ${Math.round(periodS)} seconds` : '') +
   (direction ? `, from the ${compassWords(direction)}` : '');
 
@@ -88,13 +88,12 @@ const buoyDetails = (data: BuoyBatchData | undefined): Pick<LineupItem, 'reading
   };
 };
 
-const spotDetails = (favorite: Favorite, data: BatchConditionsResult | undefined): Pick<LineupItem, 'reading' | 'score' | 'detail'> => {
-  const conditions = data?.conditions;
+/** Swell, rating and wind for a spot, as every homepage card shows them */
+export const spotDetails = (conditions: CurrentConditions | null | undefined): Pick<LineupItem, 'reading' | 'score' | 'detail'> => {
   const swell = conditions ? getDisplaySwell(conditions) : null;
   if (!conditions || !swell) return { reading: null, score: null, detail: null };
 
-  // Same scoring as the "Today's picks" cards, so a spot never gets two ratings on one page
-  const result = transformConditionsToConditionResult(conditions, { id: Number(favorite.id), name: favorite.name, slug: '' });
+  const result = transformConditionsToConditionResult(conditions, { id: 0, name: '', slug: '' });
   const windFrom = conditions.wind_direction != null ? ` ${formatDirection(conditions.wind_direction)}` : '';
   return {
     reading: {
@@ -123,7 +122,7 @@ export const buildLineup = (favorites: Favorite[], data?: LineupData, spots: Spo
       label: favoriteLabel(favorite),
       to: isSpot ? goToSpotPage(id, slugs.get(id)) : goToBuoyPage(id),
       ...(isSpot
-        ? spotDetails(favorite, data?.spots?.find((s) => String(s.spot_id) === id))
+        ? spotDetails(data?.spots?.find((s) => String(s.spot_id) === id)?.conditions)
         : buoyDetails(data?.buoys?.find((b) => String(b.id) === id))),
     };
   });

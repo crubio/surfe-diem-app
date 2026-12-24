@@ -66,13 +66,12 @@ const MapPage = () => {
           sx={{
             fontSize: '0.75rem',
             fontWeight: 700,
-            letterSpacing: '0.16em',
-            textTransform: 'none',
+            letterSpacing: '0.1em',
             color: tokens.textTertiary,
             mb: 0.5,
           }}
         >
-          Buoys and Surf spots
+          Buoys and surf spots
         </Typography>
         <Typography
           component="h1"

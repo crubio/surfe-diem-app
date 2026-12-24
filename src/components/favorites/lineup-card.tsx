@@ -1,10 +1,9 @@
 import { Box, IconButton, Skeleton, Typography } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import { Link as RouterLink } from 'react-router-dom';
-import { colorTokens } from 'config/theme';
-import { spokenReading, type LineupItem } from 'utils/lineup';
-import { DirectionArrow } from '../common/direction-arrow';
-import { visuallyHidden } from '../common/visually-hidden';
+import type { LineupItem } from 'utils/lineup';
+import { Rating } from '../common/rating';
+import { SwellReading } from '../common/swell-reading';
 import { focusSx } from './lineup-add';
 
 /** Reserved, so readings arriving late never move the page. In rem, so it grows with the reader's text size. */
@@ -58,33 +57,12 @@ export const LineupCard = ({ item, isLoading, hasFailed, isBest, isEditing, onOp
             {label}
           </Typography>
           {!isEditing && (score || isBuoy) && (
-            <Box sx={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 0.625, fontSize: '0.75rem', fontWeight: 600 }}>
-              {/* The dot carries the colour; the word stays in text colour so it is readable in both themes */}
-              {score && <Box aria-hidden="true" sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: (theme) => (score.color === 'warning' ? colorTokens[theme.palette.mode].ratingFair : theme.palette[score.color].main) }} />}
-              <Box component="span" sx={{ color: score ? 'text.primary' : 'text.secondary' }}>{score ? score.label : 'Buoy'}</Box>
-            </Box>
+            score ? <Rating score={score} /> : <Box component="span" sx={{ flexShrink: 0, fontSize: '0.75rem', fontWeight: 600, color: 'text.secondary' }}>Buoy</Box>
           )}
         </Box>
 
         {reading ? (
-          <>
-            <Box component="span" sx={visuallyHidden}>{spokenReading(reading)}</Box>
-            <Box aria-hidden="true" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 1.25, whiteSpace: 'nowrap', fontFamily: 'fontFamilyDisplay', lineHeight: 1 }}>
-              <Box component="span" sx={{ fontSize: '1.625rem', fontWeight: 700, letterSpacing: '-0.03em' }}>
-                {reading.heightFt.toFixed(1)}
-                <Box component="span" sx={{ ml: 0.375, fontSize: '0.875rem', fontWeight: 600, letterSpacing: 0 }}>ft</Box>
-              </Box>
-              {reading.periodS != null && (
-                <Box component="span" sx={{ fontSize: '0.9375rem', fontWeight: 600 }}>{Math.round(reading.periodS)}s</Box>
-              )}
-              {reading.direction && (
-                <Box component="span" sx={{ fontSize: '0.9375rem', fontWeight: 600 }}>
-                  {reading.directionDeg != null && <DirectionArrow deg={reading.directionDeg} lowConfidence={false} />}
-                  {reading.direction}
-                </Box>
-              )}
-            </Box>
-          </>
+          <SwellReading reading={reading} />
         ) : isLoading ? (
           <Skeleton aria-hidden="true" variant="rounded" width="70%" height="1.5rem" />
         ) : (
