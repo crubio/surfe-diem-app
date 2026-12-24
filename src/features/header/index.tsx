@@ -13,6 +13,7 @@ import { LinkRouter, SearchResultsDialog } from 'components';
 import { random } from 'lodash';
 import { SearchQueryParams } from '../locations/types';
 import { toast } from 'react-toastify';
+import { APP_BAR_COLOR } from 'config/theme';
 import { useUserLocation } from '../../stores/geolocation-store';
 import { useColorMode } from '../../providers/theme-provider';
 import { useLocation } from 'react-router-dom';
@@ -24,7 +25,7 @@ export default function SearchAppBar() {
   const isSmallMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const { mode, toggleColorMode } = useColorMode();
 
-  const {location} = useUserLocation();
+  const {location, isLoading: isLocating} = useUserLocation();
   const { pathname } = useLocation();
   const { enabled: askEnabled } = useAskStatus();
   const submitAsk = useAskRequestStore((s) => s.submit);
@@ -134,7 +135,7 @@ export default function SearchAppBar() {
     <>
     <SearchResultsDialog open={searchOpen} onClose={handleClose} searchTerm={searchQuery.q} results={searchResultData} />
     <Box sx={{ flexGrow: 1 }} id={'search-bar-header'} data-testid={'search-bar-header'}>
-      <AppBar position="static" elevation={0} sx={{ backgroundColor: 'primary.dark', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+      <AppBar position="static" elevation={0} sx={{ backgroundColor: APP_BAR_COLOR, borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
         <Toolbar 
           disableGutters 
           sx={{ 
@@ -150,7 +151,7 @@ export default function SearchAppBar() {
                 height: 36,
                 width: 'auto',
                 maxWidth: isSmallMobile ? 120 : 180,
-                color: mode === 'light' ? '#6aebf5' : '#127794',
+                color: '#6aebf5',
                 marginLeft: 8,
                 marginRight: 16,
               }}
@@ -342,8 +343,8 @@ export default function SearchAppBar() {
                   borderRadius: '50%',
                   backgroundColor: 'rgba(255,255,255,0.3)',
                 }} />
-                <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.5)', fontWeight: 500, lineHeight: 1 }}>
-                  Detecting location...
+                <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.85)', fontWeight: 500, lineHeight: 1 }}>
+                  {isLocating ? 'Detecting location…' : 'Set location'}
                 </Typography>
               </ButtonBase>
             )}

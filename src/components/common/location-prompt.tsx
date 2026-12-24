@@ -1,52 +1,40 @@
-import { Box, Card, CardContent, Typography, Chip } from "@mui/material";
-import { LocationOn } from "@mui/icons-material";
+import { Box, Button, Typography } from '@mui/material';
+import { useGeolocationStore } from '../../stores/geolocation-store';
 
-interface LocationPromptProps {
-  onMouseEnter?: () => void;
-  onMouseLeave?: () => void;
-}
+/** Asks for a location once, with the button that grants it. */
+const LocationPrompt = () => {
+  const { isLoading, error, requestGeolocation } = useGeolocationStore();
 
-const LocationPrompt = ({ onMouseEnter, onMouseLeave }: LocationPromptProps) => {
   return (
-    <Card 
-      sx={{ 
-        height: "100%", 
-        bgcolor: 'background.default',
-        transition: 'all 0.2s ease-in-out',
-        boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-        '&:hover': {
-          bgcolor: 'rgba(30, 214, 230, 0.05)',
-        }
+    <Box
+      sx={{
+        display: 'flex',
+        flexDirection: { xs: 'column', sm: 'row' },
+        alignItems: { xs: 'flex-start', sm: 'center' },
+        justifyContent: 'space-between',
+        gap: 2,
+        p: 2.5,
+        borderRadius: '16px',
+        border: 1,
+        borderColor: 'divider',
+        bgcolor: 'background.paper',
       }}
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
     >
-      <CardContent>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
-          <Typography variant="h6" component="h2" color="primary" gutterBottom>
-            Personalized Recommendations
-          </Typography>
-          <Chip 
-            label="Location"
-            color="info"
-            size="small"
-            icon={<LocationOn />}
-            sx={{ fontWeight: 'bold' }}
-          />
-        </Box>
-        
-        <Box sx={{ textAlign: 'center', py: 3 }}>
-          <LocationOn sx={{ fontSize: 48, color: 'text.secondary', mb: 2, opacity: 0.6 }} />
-          <Typography variant="body1" color="text.secondary" sx={{ mb: 1 }}>
-            Enable location services
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            for personalized recommendations
-          </Typography>
-        </Box>
-      </CardContent>
-    </Card>
+      <Box role="status">
+        <Typography sx={{ fontWeight: 600 }}>
+          {error ? "We couldn't get your location" : 'See the best surf near you right now'}
+        </Typography>
+        <Typography color="text.secondary" sx={{ fontSize: '0.875rem' }}>
+          {error
+            ? 'Allow location for this site in your browser, then try again.'
+            : 'Share your location to compare the spots around you.'}
+        </Typography>
+      </Box>
+      <Button variant="contained" disableElevation disabled={isLoading} onClick={() => void requestGeolocation()} sx={{ borderRadius: '999px', px: 2.5, minHeight: 44, flexShrink: 0 }}>
+        {isLoading ? 'Finding you…' : error ? 'Try again' : 'Use my location'}
+      </Button>
+    </Box>
   );
 };
 
-export default LocationPrompt; 
+export default LocationPrompt;

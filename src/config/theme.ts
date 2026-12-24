@@ -97,6 +97,11 @@ export const getThemeOptions = (mode: 'light' | 'dark'): ThemeOptions => ({
     borderRadius: 16,
   },
   components: {
+    MuiButton: {
+      styleOverrides: {
+        root: { textTransform: 'none' },
+      },
+    },
     MuiCard: {
       styleOverrides: {
         root: { backgroundImage: 'none' },
@@ -121,6 +126,9 @@ export const getThemeOptions = (mode: 'light' | 'dark'): ThemeOptions => ({
 });
 
 // Semantic color tokens (use directly in sx props where MUI palette doesn't reach)
+/** The app bar is the same deep teal in both themes: white text and the cyan logo need it */
+export const APP_BAR_COLOR = '#005a6b';
+
 export const colorTokens = {
   light: {
     bgSoft: '#dff0f6',
