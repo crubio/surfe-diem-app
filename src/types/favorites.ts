@@ -26,6 +26,8 @@ export interface FavoritesContextType {
   error: string | null;
   addFavorite: (favorite: Omit<Favorite, 'addedAt'>) => void;
   removeFavorite: (id: string | number, type: 'spot' | 'buoy') => void;
+  /** Undo a removal: puts the item back in its old position */
+  restoreFavorite: (favorite: Favorite) => void;
   isFavorited: (id: string | number, type: 'spot' | 'buoy') => boolean;
   getFavoritesByType: (type: 'spot' | 'buoy') => Favorite[];
 }

@@ -4,6 +4,7 @@ import {
   saveFavoritesToStorage,
   addFavorite,
   removeFavorite,
+  restoreFavorite,
   isFavorited,
   getFavoritesByType,
 } from '../favorites';
@@ -108,6 +109,13 @@ describe('Favorites Utilities', () => {
     it('should return unchanged array if favorite not found', () => {
       const result = removeFavorite(mockFavorites, '999', 'spot');
       expect(result).toEqual(mockFavorites);
+    });
+  });
+
+  describe('restoreFavorite', () => {
+    it('should put a removed favorite back in its old position', () => {
+      const list = ['1', '2', '3'].map((id) => ({ ...mockFavorite, id, addedAt: `2023-01-0${id}T00:00:00.000Z` }));
+      expect(restoreFavorite([list[0], list[2]], list[1])).toEqual(list);
     });
   });
 

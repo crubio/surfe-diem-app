@@ -161,12 +161,10 @@ export const getLatestObservation = (id: string): Promise<BuoyLocationLatestObse
   })
 }
 
+/** Rejects on failure, so callers can tell an outage from a buoy with no data */
 export const getBatchForecast = async (params: BatchForecastParams): Promise<BatchForecastResponse> => {
   return axios.post(`${API_ROUTES.BATCH_FORECAST}`, params).then((response) => {
     return response.data;
-  }).catch((error) => {
-    console.error('Failed to fetch batch forecast:', error);
-    return { buoys: [], spots: [] };
   });
 }
 

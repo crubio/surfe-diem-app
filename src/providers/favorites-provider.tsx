@@ -5,34 +5,30 @@ import {
   saveFavoritesToStorage,
   addFavorite as addFavoriteUtil,
   removeFavorite as removeFavoriteUtil,
+  restoreFavorite as restoreFavoriteUtil,
   isFavorited as isFavoritedUtil,
   getFavoritesByType as getFavoritesByTypeUtil,
 } from '../utils/favorites';
 
-// Initial state
-const initialState: FavoritesState = {
-  favorites: [],
-  isLoading: true,
-  error: null,
+// Read storage before the first render, so the empty state never flashes for someone with favorites
+const getInitialState = (): FavoritesState => {
+  try {
+    return { favorites: loadFavoritesFromStorage(), isLoading: false, error: null };
+  } catch (error) {
+    // Storage blocked: start empty rather than fail the whole app
+    return { favorites: [], isLoading: false, error: error instanceof Error ? error.message : 'Failed to load favorites' };
+  }
 };
 
 // Action types
 type FavoritesAction =
-  | { type: 'SET_LOADING'; payload: boolean }
-  | { type: 'SET_ERROR'; payload: string | null }
-  | { type: 'SET_FAVORITES'; payload: Favorite[] }
   | { type: 'ADD_FAVORITE'; payload: FavoriteCreate }
+  | { type: 'RESTORE_FAVORITE'; payload: Favorite }
   | { type: 'REMOVE_FAVORITE'; payload: { id: FavoriteableId; type: FavoriteType }; };
 
 // Reducer
 const favoritesReducer = (state: FavoritesState, action: FavoritesAction): FavoritesState => {
   switch (action.type) {
-    case 'SET_LOADING':
-      return { ...state, isLoading: action.payload };
-    case 'SET_ERROR':
-      return { ...state, error: action.payload };
-    case 'SET_FAVORITES':
-      return { ...state, favorites: action.payload, isLoading: false };
     case 'ADD_FAVORITE': {
       const newFavorites = addFavoriteUtil(state.favorites, action.payload);
       return { ...state, favorites: newFavorites };
@@ -41,6 +37,8 @@ const favoritesReducer = (state: FavoritesState, action: FavoritesAction): Favor
       const newFavorites = removeFavoriteUtil(state.favorites, String(action.payload.id), action.payload.type);
       return { ...state, favorites: newFavorites };
     }
+    case 'RESTORE_FAVORITE':
+      return { ...state, favorites: restoreFavoriteUtil(state.favorites, action.payload) };
     default:
       return state;
   }
@@ -55,31 +53,12 @@ interface FavoritesProviderProps {
 }
 
 export const FavoritesProvider: React.FC<FavoritesProviderProps> = ({ children }) => {
-  const [state, dispatch] = useReducer(favoritesReducer, initialState);
-
-  // Load favorites from localStorage on mount
-  useEffect(() => {
-    const loadFavorites = () => {
-      try {
-        dispatch({ type: 'SET_LOADING', payload: true });
-        const favorites = loadFavoritesFromStorage();
-        dispatch({ type: 'SET_FAVORITES', payload: favorites });
-      } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : 'Failed to load favorites';
-        dispatch({ type: 'SET_ERROR', payload: errorMessage });
-        dispatch({ type: 'SET_LOADING', payload: false });
-      }
-    };
-
-    loadFavorites();
-  }, []);
+  const [state, dispatch] = useReducer(favoritesReducer, undefined, getInitialState);
 
   // Save favorites to localStorage whenever they change
   useEffect(() => {
-    if (!state.isLoading) {
-      saveFavoritesToStorage(state.favorites);
-    }
-  }, [state.favorites, state.isLoading]);
+    saveFavoritesToStorage(state.favorites);
+  }, [state.favorites]);
 
   // Context methods
   const addFavorite = (favorite: FavoriteCreate) => {
@@ -88,6 +67,10 @@ export const FavoritesProvider: React.FC<FavoritesProviderProps> = ({ children }
 
   const removeFavorite = (id: FavoriteableId, type: FavoriteType) => {
     dispatch({ type: 'REMOVE_FAVORITE', payload: { id, type } });
+  };
+
+  const restoreFavorite = (favorite: Favorite) => {
+    dispatch({ type: 'RESTORE_FAVORITE', payload: favorite });
   };
 
   const isFavorited = (id: FavoriteableId, type: FavoriteType): boolean => {
@@ -104,6 +87,7 @@ export const FavoritesProvider: React.FC<FavoritesProviderProps> = ({ children }
     error: state.error,
     addFavorite,
     removeFavorite,
+    restoreFavorite,
     isFavorited,
     getFavoritesByType,
   };

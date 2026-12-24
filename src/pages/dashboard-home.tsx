@@ -1,13 +1,12 @@
 import sharks from "assets/sharks1.jpg";
 import { useQuery } from "@tanstack/react-query";
-import { getLocations, getSurfSpots, getBatchForecast, getSurfSpotClosest } from "@features/locations/api/locations";
-import { SEO, LocationPrompt, PageContainer, ContentWrapper } from "components";
+import { getLocations, getSurfSpots, getSurfSpotClosest } from "@features/locations/api/locations";
+import { SEO, LocationPrompt, PageContainer } from "components";
 import { Helmet } from "react-helmet-async";
 import { Box, Typography } from "@mui/material";
 import { useNavigate } from "react-router-dom";
 import { ApiResponse } from "types/api";
 import { Spot, Buoy } from "types/core";
-import { useFavorites } from "../providers/favorites-provider";
 import { FavoritesList } from "../components/favorites/favorites-list";
 import { orderBy } from "lodash";
 import { useEffect } from "react";
@@ -16,7 +15,7 @@ import { getHomePageVariation } from "utils/ab-testing";
 import { getBatchRecommendationsFromAPI } from "utils/conditions";
 import { formatLocationTime } from "utils/timezone";
 import { getDisplaySwell, formatSwellPower, getSwellPowerBand } from "utils/swell-power";
-import { SwellPowerInfo, getBatchConditions } from "@features/conditions";
+import { SwellPowerInfo } from "@features/conditions";
 import { useCurrentTide } from "hooks";
 import { getSwellQualityDescription, getSwellDirectionText, getSwellHeightColor, formatSwellHeight, formatSwellPeriod } from "utils/swell";
 import { AskHero } from "@features/ask";
@@ -35,7 +34,6 @@ const formatWind = (mph: number | undefined) => (mph != null ? `${mph} mph wind`
 
 const DashboardHome = () => {
   const navigate = useNavigate();
-  const { favorites } = useFavorites();
   const variation = getHomePageVariation();
   // Track page view on mount
   useEffect(() => {
@@ -125,29 +123,6 @@ const DashboardHome = () => {
       }`
     : null;
   
-  // Fetch current data for favorites - Updated to React Query v5 object syntax
-  const {data: favoritesData} = useQuery({
-    queryKey: ['favorites-batch-data', favorites.length > 0 ? favorites.map(f => `${f.type}-${f.id}`).join(',') : 'empty'],
-    queryFn: async () => {
-      if (favorites.length === 0) return { buoys: [], spots: [] };
-      
-      const buoyIds = favorites.filter(f => f.type === 'buoy').map(f => String (f.id));
-      const spotIds = favorites.filter(f => f.type === 'spot').map(f => Number(f.id));
-      
-      // Spots: /batch-conditions (NWS + buoy, same as the cards above; capped
-      // at 25 ids per call). Buoys: their NDBC observations from /batch-forecast.
-      const spotChunks = Array.from({ length: Math.ceil(spotIds.length / 25) }, (_, i) => spotIds.slice(i * 25, i * 25 + 25));
-      const [buoyData, ...spotBatches] = await Promise.all([
-        buoyIds.length > 0 ? getBatchForecast({ buoy_ids: buoyIds }) : Promise.resolve({ buoys: [], spots: [] }),
-        ...spotChunks.map((chunk) => getBatchConditions(chunk)),
-      ]);
-      return { buoys: buoyData.buoys, spots: spotBatches.flatMap((batch) => batch.results) };
-    },
-    enabled: favorites.length > 0,
-    staleTime: 5 * 60 * 1000, // 5 minutes
-    gcTime: 10 * 60 * 1000, // 10 minutes (renamed from cacheTime in v5)
-  });
-
   // Navigation functions with tracking
   const goToBuoyPage = (location_id: string) => {
     trackInteraction(variation, 'buoy_click', { location_id });
@@ -206,18 +181,20 @@ const DashboardHome = () => {
       {/* Hero Section */}
       <AskHero image={sharks} />
 
+      {/* My lineup sits flush under the hero, outside the padded page container */}
+      <FavoritesList
+        spots={spots}
+        buoys={buoys}
+        nearbySpots={closestSpots}
+        isNearbyLoading={isClosestSpotsLoading}
+        onTrack={(interaction, metadata) => trackInteraction(variation, interaction, metadata)}
+      />
+
       <PageContainer
         maxWidth="XL"
         padding="MEDIUM"
         marginTop={{ xs: 1, sm: 0 }}
       >
-        {/* My Lineup (Favorites) - First row of content */}
-        <ContentWrapper>
-          <FavoritesList 
-            favorites={favorites}
-            currentData={favoritesData}
-          />
-        </ContentWrapper>
         {/* Current Conditions Dashboard */}
         <DashboardGrid 
           title="Today's picks"
