@@ -102,6 +102,11 @@ export const getThemeOptions = (mode: 'light' | 'dark'): ThemeOptions => ({
         root: { textTransform: 'none' },
       },
     },
+    MuiToggleButton: {
+      styleOverrides: {
+        root: { textTransform: 'none' },
+      },
+    },
     MuiCard: {
       styleOverrides: {
         root: { backgroundImage: 'none' },
@@ -125,10 +130,25 @@ export const getThemeOptions = (mode: 'light' | 'dark'): ThemeOptions => ({
   },
 });
 
-// Semantic color tokens (use directly in sx props where MUI palette doesn't reach)
 /** The app bar is the same deep teal in both themes: white text and the cyan logo need it */
 export const APP_BAR_COLOR = '#005a6b';
 
+/** The one shadow: only for things that float over content, like map controls */
+export const AMBIENT_LIFT = '0 8px 24px -8px rgba(8,40,52,0.14)';
+
+/** Map markers. The map style is chosen apart from the theme, so these are the same in both modes. */
+export const MAP_COLORS = {
+  spot: '#00778a',
+  buoy: '#e64a19',
+  other: '#4f6d7a',
+  stroke: '#ffffff',
+  clusterText: '#082834',
+  // Clusters can mix spots and buoys, so they stay neutral
+  clusterFill: '#ffffff',
+  clusterEdge: '#4f6d7a',
+} as const;
+
+// Semantic color tokens (use directly in sx props where MUI palette doesn't reach)
 export const colorTokens = {
   light: {
     bgFeatured: '#cdeef3', // tint of the one standout card

@@ -13,7 +13,7 @@ import { Link as RouterLink } from 'react-router-dom';
 import { GeoJSON, GeoJSONProperties } from 'features/maps/types';
 import { DEFAULT_CENTER } from 'utils/constants';
 import { useColorMode } from 'providers/theme-provider';
-import { colorTokens } from 'config/theme';
+import { AMBIENT_LIFT, MAP_COLORS, colorTokens } from 'config/theme';
 
 mapboxgl.accessToken = MAPBOX_API_KEY;
 
@@ -52,7 +52,7 @@ interface MapProps {
 // Pure helpers (no hooks, safe to call from effects)
 // ---------------------------------------------------------------------------
 
-function addMapLayers(mapInstance: mapboxgl.Map, data: any, filterType: FilterType) {
+function addMapLayers(mapInstance: mapboxgl.Map, data: any) {
   ['clusters', 'cluster-count', 'unclustered-point'].forEach(id => {
     if (mapInstance.getLayer(id)) mapInstance.removeLayer(id);
   });
@@ -67,20 +67,16 @@ function addMapLayers(mapInstance: mapboxgl.Map, data: any, filterType: FilterTy
     maxzoom: 16,
   });
 
-  const clusterSmall  = filterType === 'buoys' ? '#f06292' : '#1ed6e6';
-  const clusterMed    = filterType === 'buoys' ? '#c2185b' : filterType === 'spots' ? '#1976d2' : '#ff9800';
-  const clusterLarge  = filterType === 'buoys' ? '#880e4f' : filterType === 'spots' ? '#0d47a1' : '#9c27b0';
-
   mapInstance.addLayer({
     id: 'clusters',
     type: 'circle',
     source: 'locations',
     filter: ['has', 'point_count'],
     paint: {
-      'circle-color': ['step', ['get', 'point_count'], clusterSmall, 10, clusterMed, 50, clusterLarge],
+      'circle-color': MAP_COLORS.clusterFill,
       'circle-radius': ['step', ['get', 'point_count'], 15, 5, 20, 10, 25, 50, 30],
       'circle-stroke-width': 2,
-      'circle-stroke-color': '#ffffff',
+      'circle-stroke-color': MAP_COLORS.clusterEdge,
     },
   });
 
@@ -94,7 +90,7 @@ function addMapLayers(mapInstance: mapboxgl.Map, data: any, filterType: FilterTy
       'text-font': ['DIN Offc Pro Medium', 'Arial Unicode MS Bold'],
       'text-size': 12,
     },
-    paint: { 'text-color': '#ffffff' },
+    paint: { 'text-color': MAP_COLORS.clusterText },
   });
 
   mapInstance.addLayer({
@@ -105,14 +101,13 @@ function addMapLayers(mapInstance: mapboxgl.Map, data: any, filterType: FilterTy
     paint: {
       'circle-color': [
         'case',
-        ['==', ['get', 'type'], 'spot_location'], '#1ed6e6',
-        ['==', ['get', 'type'], 'buoy_location'], '#f06292',
-        '#9e9e9e',
+        ['==', ['get', 'type'], 'spot_location'], MAP_COLORS.spot,
+        ['==', ['get', 'type'], 'buoy_location'], MAP_COLORS.buoy,
+        MAP_COLORS.other,
       ],
       'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 6, 12, 10, 16, 14],
       'circle-stroke-width': 2,
-      'circle-stroke-color': '#ffffff',
-      'circle-opacity': 0.85,
+      'circle-stroke-color': MAP_COLORS.stroke,
     },
   });
 }
@@ -146,7 +141,6 @@ export const MapBox = (props: MapProps) => {
 
   // Refs so effect callbacks always read latest values without re-registering
   const filteredGeoJsonRef = useRef(props.geoJson);
-  const filterTypeRef = useRef<FilterType>(filterType);
 
   // ---------------------------------------------------------------------------
   // Derived data
@@ -166,8 +160,7 @@ export const MapBox = (props: MapProps) => {
 
   useEffect(() => {
     filteredGeoJsonRef.current = filteredGeoJson;
-    filterTypeRef.current = filterType;
-  }, [filteredGeoJson, filterType]);
+  }, [filteredGeoJson]);
 
   const railItems = useMemo(() => {
     const features = filteredGeoJson.features;
@@ -180,8 +173,8 @@ export const MapBox = (props: MapProps) => {
   }, [filteredGeoJson, railQuery]);
 
   const legendItems = useMemo(() => {
-    const spot = { label: 'Surf Spots', color: '#1ed6e6' };
-    const buoy = { label: 'Buoys', color: '#f06292' };
+    const spot = { label: 'Surf spots', color: MAP_COLORS.spot };
+    const buoy = { label: 'Buoys', color: MAP_COLORS.buoy };
     if (filterType === 'spots') return [spot];
     if (filterType === 'buoys') return [buoy];
     return [spot, buoy];
@@ -220,7 +213,7 @@ export const MapBox = (props: MapProps) => {
 
     map.current.on('load', () => {
       if (!map.current) return;
-      addMapLayers(map.current, filteredGeoJsonRef.current, filterTypeRef.current);
+      addMapLayers(map.current, filteredGeoJsonRef.current);
 
       // Cluster click — zoom in
       map.current.on('click', 'clusters', (e) => {
@@ -271,7 +264,7 @@ export const MapBox = (props: MapProps) => {
     localStorage.setItem(STYLE_STORAGE_KEY, mapStyle);
     map.current.setStyle(STYLE_URLS[mapStyle]);
     map.current.once('style.load', () => {
-      if (map.current) addMapLayers(map.current, filteredGeoJsonRef.current, filterTypeRef.current);
+      if (map.current) addMapLayers(map.current, filteredGeoJsonRef.current);
     });
   }, [mapStyle]);
 
@@ -301,7 +294,6 @@ export const MapBox = (props: MapProps) => {
         borderRadius: '16px',
         overflow: 'hidden',
         border: `1px solid ${tokens.rule}`,
-        boxShadow: '0 8px 24px -8px rgba(8,40,52,0.14)',
       }}
     >
       {/* ------------------------------------------------------------------ */}
@@ -353,7 +345,7 @@ export const MapBox = (props: MapProps) => {
               '& .MuiToggleButton-root': {
                 borderRadius: '999px !important',
                 border: `1px solid ${tokens.rule} !important`,
-                fontSize: 11,
+                fontSize: '0.75rem',
                 fontWeight: 700,
                 py: 0.5,
                 color: tokens.textTertiary,
@@ -369,7 +361,7 @@ export const MapBox = (props: MapProps) => {
             <ToggleButton value="spots">Spots</ToggleButton>
             <ToggleButton value="buoys">Buoys</ToggleButton>
           </ToggleButtonGroup>
-          <Typography sx={{ fontSize: 11, color: tokens.textTertiary }}>
+          <Typography sx={{ fontSize: '0.75rem', color: tokens.textTertiary }}>
             {railItems.length} {filterType === 'all' ? 'locations' : filterType}
           </Typography>
         </Box>
@@ -398,6 +390,7 @@ export const MapBox = (props: MapProps) => {
                   borderBottom: `1px solid ${tokens.rule}`,
                   transition: 'background-color 0.1s',
                   '&:hover': { backgroundColor: tokens.bgSoft },
+                  '&:focus-visible': { outline: `2px solid ${theme.palette.primary.main}`, outlineOffset: '-2px' },
                 }}
               >
                 <Box
@@ -405,7 +398,7 @@ export const MapBox = (props: MapProps) => {
                     width: 8,
                     height: 8,
                     borderRadius: '50%',
-                    backgroundColor: isSpot ? '#1ed6e6' : '#f06292',
+                    backgroundColor: isSpot ? theme.palette.primary.main : theme.palette.secondary.main,
                     flexShrink: 0,
                   }}
                 />
@@ -414,7 +407,7 @@ export const MapBox = (props: MapProps) => {
                     sx={{
                       fontFamily: 'fontFamilyDisplay',
                       fontWeight: 600,
-                      fontSize: 14,
+                      fontSize: '0.875rem',
                       color: theme.palette.text.primary,
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
@@ -425,7 +418,7 @@ export const MapBox = (props: MapProps) => {
                   </Typography>
                   <Typography
                     sx={{
-                      fontSize: 11,
+                      fontSize: '0.75rem',
                       color: tokens.textTertiary,
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
@@ -473,8 +466,9 @@ export const MapBox = (props: MapProps) => {
               overflow: 'hidden',
               border: `1px solid ${tokens.rule}`,
               alignSelf: 'flex-start',
+              boxShadow: AMBIENT_LIFT,
             }}
-            elevation={2}
+            elevation={0}
           >
             {(Object.keys(STYLE_URLS) as MapStyle[]).map((style) => (
               <ButtonBase
@@ -483,12 +477,14 @@ export const MapBox = (props: MapProps) => {
                 sx={{
                   px: 1.75,
                   py: 0.75,
-                  fontSize: 11,
+                  fontSize: '0.75rem',
                   fontWeight: 700,
+                  fontFamily: 'fontFamily',
                   userSelect: 'none',
                   backgroundColor: mapStyle === style ? theme.palette.primary.main : 'transparent',
                   color: mapStyle === style ? theme.palette.primary.contrastText : tokens.textTertiary,
                   transition: 'background-color 0.15s',
+                  '&:focus-visible': { outline: `2px solid ${theme.palette.primary.main}`, outlineOffset: '-2px' },
                   '&:hover': {
                     backgroundColor: mapStyle === style ? theme.palette.primary.main : tokens.bgSoft,
                   },
@@ -509,14 +505,15 @@ export const MapBox = (props: MapProps) => {
               sx={{
                 backgroundColor: alpha(theme.palette.background.paper, 0.92),
                 backdropFilter: 'blur(8px)',
-                borderRadius: '20px',
+                boxShadow: AMBIENT_LIFT,
+                borderRadius: '999px',
                 '& .MuiToggleButton-root': {
                   color: tokens.textTertiary,
                   border: 'none',
-                  borderRadius: '20px',
+                  borderRadius: '999px',
                   px: 1.5,
                   py: 0.5,
-                  fontSize: 11,
+                  fontSize: '0.75rem',
                   fontWeight: 700,
                   '&.Mui-selected': {
                     backgroundColor: theme.palette.primary.main,
@@ -533,25 +530,24 @@ export const MapBox = (props: MapProps) => {
 
           {/* Selected feature card — stacked below controls */}
           {selectedFeature && (
-            <Paper elevation={4} sx={{ p: 2.5, borderRadius: '16px' }}>
+            <Paper elevation={0} sx={{ p: 2.5, borderRadius: '16px', border: `1px solid ${tokens.rule}`, boxShadow: AMBIENT_LIFT }}>
               <Typography
                 sx={{
-                  fontSize: 11,
+                  fontSize: '0.75rem',
                   fontWeight: 700,
                   letterSpacing: '0.1em',
-                  textTransform: 'none',
                   color: tokens.textTertiary,
                   mb: 0.5,
                 }}
               >
                 {selectedFeature.properties.subregion_name ||
-                  (selectedFeature.properties.type === 'buoy_location' ? 'Buoy Station' : 'Surf Spot')}
+                  (selectedFeature.properties.type === 'buoy_location' ? 'Buoy station' : 'Surf spot')}
               </Typography>
               <Typography
                 sx={{
                   fontFamily: 'fontFamilyDisplay',
                   fontWeight: 700,
-                  fontSize: 20,
+                  fontSize: '1.25rem',
                   letterSpacing: '-0.02em',
                   color: theme.palette.text.primary,
                   mb: 1.5,
@@ -564,9 +560,9 @@ export const MapBox = (props: MapProps) => {
                 to={getDetailUrl(selectedFeature.properties)}
                 variant="contained"
                 fullWidth
-                sx={{ borderRadius: '999px', fontWeight: 700, fontSize: 13 }}
+                sx={{ borderRadius: '999px', fontWeight: 700, fontSize: '0.875rem', boxShadow: 'none' }}
               >
-                View details →
+                View details
               </Button>
             </Paper>
           )}
@@ -586,8 +582,9 @@ export const MapBox = (props: MapProps) => {
             alignItems: 'center',
             gap: 2,
             border: `1px solid ${tokens.rule}`,
+            boxShadow: AMBIENT_LIFT,
           }}
-          elevation={1}
+          elevation={0}
         >
           {legendItems.map((item) => (
             <Box key={item.label} sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
@@ -597,11 +594,10 @@ export const MapBox = (props: MapProps) => {
                   height: 8,
                   borderRadius: '50%',
                   backgroundColor: item.color,
-                  border: '1.5px solid white',
-                  boxShadow: '0 1px 3px rgba(0,0,0,0.2)',
+                  border: `1px solid ${MAP_COLORS.stroke}`,
                 }}
               />
-              <Typography sx={{ fontSize: 11, fontWeight: 600, color: tokens.textTertiary }}>
+              <Typography sx={{ fontSize: '0.75rem', fontWeight: 600, color: tokens.textTertiary }}>
                 {item.label}
               </Typography>
             </Box>
