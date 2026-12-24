@@ -1,11 +1,14 @@
-import { RefObject, useMemo, useState } from 'react';
-import { Autocomplete, Box, Button, Popover, Skeleton, TextField, Typography, createFilterOptions } from '@mui/material';
+import { ReactNode, RefObject, useMemo, useState } from 'react';
+import { Autocomplete, Box, Button, Popover, type PopperProps, Skeleton, TextField, Typography, createFilterOptions } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import type { Buoy, FavoriteCreate, Spot } from 'types';
 import { buoyPlace } from 'config/seo-meta';
 import { buoyToFavorite, spotToFavorite } from 'utils/lineup';
 
-export const pillSx = { borderRadius: '999px', textTransform: 'none', fontWeight: 600, whiteSpace: 'nowrap', minHeight: { xs: 44, sm: 36 } } as const;
+/** Same focus ring as the lineup cards; MUI's own focus tint is too faint to find */
+export const focusSx = { '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: '2px' } } as const;
+
+export const pillSx = { ...focusSx, borderRadius: '999px', textTransform: 'none', fontWeight: 600, whiteSpace: 'nowrap', minHeight: { xs: 44, sm: 36 } } as const;
 
 interface QuickAddProps {
   spots: Spot[];
@@ -42,6 +45,10 @@ type Option = { key: string; label: string; region: string; group: string; favor
 // ~2,000 spots and ~400 buoys: render only the first matches
 const filterOptions = createFilterOptions<Option>({ limit: 60, stringify: (o) => `${o.label} ${o.region} ${o.favorite.id}` });
 
+/** Shows the matches inside the panel instead of floating them over the page */
+const InlineResults = ({ open, children }: PopperProps) =>
+  open ? <Box sx={{ mt: 1, mx: -2 }}>{children as ReactNode}</Box> : null;
+
 interface LineupAddPanelProps {
   open: boolean;
   onClose: () => void;
@@ -49,13 +56,16 @@ interface LineupAddPanelProps {
   spots: Spot[];
   buoys: Buoy[];
   nearbySpots: Spot[];
+  /** Confirms the last add; the page behind an open panel is hidden from screen readers */
+  message: string;
   isSaved: (id: string, type: 'spot' | 'buoy') => boolean;
   onAdd: (favorite: FavoriteCreate, source: string) => void;
 }
 
 /** Search over every spot and buoy. Stays open after a pick, so several can be added in a row. */
-export const LineupAddPanel = ({ open, onClose, anchorRef, spots, buoys, nearbySpots, isSaved, onAdd }: LineupAddPanelProps) => {
+export const LineupAddPanel = ({ open, onClose, anchorRef, spots, buoys, nearbySpots, message, isSaved, onAdd }: LineupAddPanelProps) => {
   const [query, setQuery] = useState('');
+  const isSearching = query.trim().length > 0;
 
   const options = useMemo<Option[]>(() => {
     if (!open) return [];
@@ -75,6 +85,9 @@ export const LineupAddPanel = ({ open, onClose, anchorRef, spots, buoys, nearbyS
       open={open}
       anchorEl={() => anchorRef.current as HTMLElement}
       onClose={close}
+      // The button that opened the panel may be gone (the first add replaces the empty state)
+      disableRestoreFocus
+      TransitionProps={{ onExited: () => anchorRef.current?.focus() }}
       anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
       transformOrigin={{ vertical: 'top', horizontal: 'right' }}
       slotProps={{ paper: { role: 'dialog', 'aria-label': 'Add to my lineup', sx: { width: 360, maxWidth: 'calc(100vw - 32px)', p: 2, mt: 0.5 } } as object }}
@@ -90,7 +103,10 @@ export const LineupAddPanel = ({ open, onClose, anchorRef, spots, buoys, nearbyS
         onInputChange={(_, value, reason) => setQuery(reason === 'reset' ? '' : value)}
         onChange={(_, option) => option && onAdd(option.favorite, 'search')}
         // The list opens once there is something to match; before that the nearby spots show
-        open={query.trim().length > 0}
+        open={isSearching}
+        PopperComponent={InlineResults}
+        componentsProps={{ paper: { elevation: 0 } }}
+        ListboxProps={{ style: { maxHeight: '15rem' } }}
         noOptionsText="No spots or buoys match"
         blurOnSelect={false}
         forcePopupIcon={false}
@@ -104,7 +120,10 @@ export const LineupAddPanel = ({ open, onClose, anchorRef, spots, buoys, nearbyS
           </Box>
         )}
       />
-      {nearbySpots.length > 0 && (
+      <Typography role="status" sx={{ fontSize: '0.8125rem', fontWeight: 600, mt: message && !isSearching ? 1.5 : 0 }}>
+        {!isSearching && message}
+      </Typography>
+      {!isSearching && nearbySpots.length > 0 && (
         <Box sx={{ mt: 2 }}>
           <Typography color="text.secondary" sx={{ fontSize: '0.8125rem', mb: 1 }}>Near you</Typography>
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>

@@ -6,11 +6,8 @@ export const getConditions = (params: { spot_id?: number; spot_slug?: string }):
   return axios.get(API_ROUTES.CONDITIONS, { params });
 };
 
+/** Rejects on failure, so callers can tell an outage from a spot with no data */
 export const getBatchConditions = async (spotIds: number[]): Promise<BatchConditionsResponse> => {
   return axios.post(API_ROUTES.BATCH_CONDITIONS, { spot_ids: spotIds })
-    .then((response) => response.data)
-    .catch((error) => {
-      console.error('Failed to fetch batch conditions:', error);
-      return { results: [], errors: [] };
-    });
+    .then((response) => response.data);
 };

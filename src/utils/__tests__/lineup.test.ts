@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { BatchConditionsResult, BuoyBatchData, Favorite } from '../../types';
-import { bestOfLineup, buildLineup, sortLineup } from '../lineup';
+import { bestOfLineup, buildLineup, sortLineup, spokenReading } from '../lineup';
 
 const spot = (id: string | number, name = `Spot ${id}`): Favorite => ({ id, type: 'spot', name, addedAt: '2026-01-01T00:00:00Z' });
 const buoy: Favorite = { id: '46042', type: 'buoy', name: 'Station 46042 - MONTEREY - 27NM WNW of Monterey, CA', addedAt: '2026-01-01T00:00:00Z' };
@@ -32,6 +32,7 @@ describe('buildLineup', () => {
     const [item] = buildLineup([buoy], { buoys: [buoyData] });
     expect(item.label).toBe('Monterey, CA');
     expect(item.reading).toEqual({ heightFt: 7.9, periodS: 19, direction: 'WNW', directionDeg: 292.5 });
+    expect(spokenReading(item.reading!)).toBe('7.9 feet at 19 seconds, from the west-northwest');
     expect(item.score).toBeNull();
     expect(item.detail).toBe('Measured 25 min ago');
   });

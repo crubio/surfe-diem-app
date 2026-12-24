@@ -9,6 +9,8 @@ import { getDisplaySwell } from './swell-power';
 export type LineupData = {
   buoys?: BuoyBatchData[];
   spots?: BatchConditionsResult[];
+  /** Some of the requests failed, so a missing reading may just not have loaded */
+  isIncomplete?: boolean;
 };
 
 export type LineupSort = 'saved' | 'best';
@@ -25,7 +27,6 @@ export interface LineupReading {
 export interface LineupItem {
   key: string;
   favorite: Favorite;
-  /** Name to show: buoys lose NOAA's "Station 46042 - … 27NM WNW of" wording */
   label: string;
   to: string;
   reading: LineupReading | null;
@@ -36,6 +37,20 @@ export interface LineupItem {
 }
 
 const COMPASS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+
+const COMPASS_WORDS: Record<string, string> = { N: 'north', E: 'east', S: 'south', W: 'west' };
+
+/** "WNW" → "west-northwest" */
+const compassWords = (point: string): string => {
+  const words = [...point].map((letter) => COMPASS_WORDS[letter] ?? letter);
+  return words.length === 3 ? `${words[0]}-${words[1]}${words[2]}` : words.join('');
+};
+
+/** The reading as a screen reader should say it: "3.9 feet at 20 seconds, from the west-northwest" */
+export const spokenReading = ({ heightFt, periodS, direction }: LineupReading): string =>
+  `${heightFt.toFixed(1)} feet` +
+  (periodS != null ? ` at ${Math.round(periodS)} seconds` : '') +
+  (direction ? `, from the ${compassWords(direction)}` : '');
 
 /** Leading number of an API string such as "7.9 ft" or "19.0 sec"; null when there is none. */
 const leadingNumber = (value: string | undefined): number | null => {
@@ -93,6 +108,10 @@ const spotDetails = (favorite: Favorite, data: BatchConditionsResult | undefined
   };
 };
 
+/** Name to show: buoys lose NOAA's "Station 46042 - … 27NM WNW of" wording */
+export const favoriteLabel = ({ type, id, name }: FavoriteCreate): string =>
+  (type === 'buoy' && buoyPlace({ location_id: String(id), name })) || name;
+
 export const buildLineup = (favorites: Favorite[], data?: LineupData, spots: Spot[] = []): LineupItem[] => {
   const slugs = new Map(spots.map((spot) => [String(spot.id), spot.slug]));
   return favorites.map((favorite) => {
@@ -101,7 +120,7 @@ export const buildLineup = (favorites: Favorite[], data?: LineupData, spots: Spo
     return {
       key: `${favorite.type}-${id}`,
       favorite,
-      label: isSpot ? favorite.name : buoyPlace({ location_id: id, name: favorite.name }) || favorite.name,
+      label: favoriteLabel(favorite),
       to: isSpot ? goToSpotPage(id, slugs.get(id)) : goToBuoyPage(id),
       ...(isSpot
         ? spotDetails(favorite, data?.spots?.find((s) => String(s.spot_id) === id))

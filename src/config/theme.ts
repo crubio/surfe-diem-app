@@ -130,6 +130,7 @@ export const colorTokens = {
     accentDark: '#006978',
     secondarySwellColor: '#7ed992',
     tideLine: '#8fa7ae',
+    ratingFair: '#b26a00', // warning.main is only 2:1 on light cards
   },
   dark: {
     bgSoft: '#0a1d27',
@@ -139,5 +140,6 @@ export const colorTokens = {
     accentDark: '#1ed6e6',
     secondarySwellColor: '#7ed992',
     tideLine: '#5c7681',
+    ratingFair: '#ff9800',
   },
 };

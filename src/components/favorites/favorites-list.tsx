@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { Box, Button, Container, IconButton, Link, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
+import CheckIcon from '@mui/icons-material/Check';
 import ChevronLeft from '@mui/icons-material/ChevronLeft';
 import ChevronRight from '@mui/icons-material/ChevronRight';
 import { toast } from 'react-toastify';
@@ -9,8 +10,9 @@ import { useFavorites } from 'providers/favorites-provider';
 import { useLineupData } from '../../hooks/useLineupData';
 import { useScrollEdges } from '../../hooks/useScrollEdges';
 import type { Buoy, Favorite, FavoriteCreate, Spot } from 'types';
-import { bestOfLineup, buildLineup, loadLineupSort, saveLineupSort, sortLineup, type LineupItem } from 'utils/lineup';
-import { LineupAddPanel, QuickAdd, pillSx } from './lineup-add';
+import { bestOfLineup, buildLineup, favoriteLabel, loadLineupSort, saveLineupSort, sortLineup, type LineupItem } from 'utils/lineup';
+import { visuallyHidden } from '../common/visually-hidden';
+import { LineupAddPanel, QuickAdd, focusSx, pillSx } from './lineup-add';
 import { LineupCard } from './lineup-card';
 
 interface FavoritesListProps {
@@ -23,14 +25,17 @@ interface FavoritesListProps {
 }
 
 const FADE = 24;
+const UNDO_TOAST = 'lineup-undo';
 
 /** "My lineup": saved spots and buoys with live readings, directly under the hero. */
 export const FavoritesList = ({ spots, buoys, nearbySpots = [], isNearbyLoading = false, onTrack }: FavoritesListProps) => {
   const { favorites, addFavorite, removeFavorite, restoreFavorite, isFavorited } = useFavorites();
-  const { data, isFetching } = useLineupData(favorites);
+  const { data, isFetching, isError, refetch } = useLineupData(favorites);
   const [sort, setSort] = useState(loadLineupSort);
   const [isEditing, setIsEditing] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
+  /** Last add, removal or undo, for screen readers and the Add panel */
+  const [message, setMessage] = useState('');
   const addButtonRef = useRef<HTMLButtonElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
   const scrollerRef = useRef<HTMLUListElement>(null);
@@ -40,12 +45,24 @@ export const FavoritesList = ({ spots, buoys, nearbySpots = [], isNearbyLoading 
   const lineup = buildLineup(favorites, data, spots);
   const items = sortLineup(lineup, sort);
   const best = bestOfLineup(lineup);
+  const hasFailed = !isFetching && (isError || !!data?.isIncomplete);
   const suggestions = nearbySpots.filter((spot) => !isFavorited(spot.id, 'spot')).slice(0, 4);
+
+  const loadStatus = isEmpty || isFetching
+    ? ''
+    : hasFailed
+      ? "Couldn't load conditions."
+      : `Conditions loaded.${best ? ` Best right now: ${best.item.label}, ${best.item.score!.label.toLowerCase()}.` : ''}`;
+
+  // Pressed buttons that disappear would drop keyboard focus to the top of the page
+  const keepFocus = () => sectionRef.current?.focus({ preventScroll: true });
+
+  useEffect(() => () => toast.dismiss(UNDO_TOAST), []);
 
   const add = (favorite: FavoriteCreate, source: string) => {
     addFavorite(favorite);
-    // The first add replaces the empty state, and the pressed button with it
-    if (isEmpty && !isAdding) sectionRef.current?.focus({ preventScroll: true });
+    setMessage(`${favoriteLabel(favorite)} added to your lineup`);
+    if (!isAdding) keepFocus();
     onTrack?.('lineup_add', { type: favorite.type, id: favorite.id, source });
   };
 
@@ -53,14 +70,24 @@ export const FavoritesList = ({ spots, buoys, nearbySpots = [], isNearbyLoading 
     removeFavorite(favorite.id, favorite.type);
     if (favorites.length === 1) setIsEditing(false);
     onTrack?.('lineup_remove', { type: favorite.type, id: favorite.id });
-    // The pressed button is gone; keep keyboard focus in the section
-    sectionRef.current?.focus({ preventScroll: true });
-    toast(({ closeToast }) => (
+    setMessage('');
+    keepFocus();
+    const undo = () => {
+      restoreFavorite(favorite);
+      setMessage(`${label} is back in your lineup`);
+      toast.dismiss(UNDO_TOAST);
+      keepFocus();
+    };
+    // A function: toastify adds its own props to a plain element, which would reach the DOM
+    const content = () => (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
         <span>Removed {label}</span>
-        <Button size="small" sx={pillSx} onClick={() => { restoreFavorite(favorite); closeToast?.(); }}>Undo</Button>
+        <Button size="small" sx={pillSx} onClick={undo}>Undo</Button>
       </Box>
-    ), { closeOnClick: false });
+    );
+    // Stays until dismissed: a timed Undo is too quick for some people. One at a time, for the latest removal.
+    if (toast.isActive(UNDO_TOAST)) toast.update(UNDO_TOAST, { render: content });
+    else toast(content, { toastId: UNDO_TOAST, autoClose: false, closeOnClick: false });
   };
 
   const toggleSort = () => {
@@ -98,7 +125,7 @@ export const FavoritesList = ({ spots, buoys, nearbySpots = [], isNearbyLoading 
       disableElevation
       startIcon={<AddIcon />}
       aria-haspopup="dialog"
-      onClick={() => setIsAdding(true)}
+      onClick={() => { setMessage(''); setIsAdding(true); }}
       sx={{ ...pillSx, px: 1.75, flexShrink: 0 }}
     >
       {isEmpty ? 'Find a spot' : 'Add'}
@@ -111,7 +138,7 @@ export const FavoritesList = ({ spots, buoys, nearbySpots = [], isNearbyLoading 
       ref={sectionRef}
       tabIndex={-1}
       aria-label="My lineup"
-      sx={{ bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider', outline: 'none' }}
+      sx={{ position: 'relative', bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider', outline: 'none' }}
     >
       <Container maxWidth="xl" sx={{ px: { xs: 2, sm: 3 }, py: { xs: 1.5, sm: 2 } }}>
         {isEmpty ? (
@@ -123,7 +150,7 @@ export const FavoritesList = ({ spots, buoys, nearbySpots = [], isNearbyLoading 
               </Typography>
             </Box>
             {/* One scrolling row, so suggestions arriving never change the height */}
-            <Box sx={{ display: 'flex', gap: 1, mx: { xs: -2, sm: 0 }, px: { xs: 2, sm: 0 }, overflowX: 'auto', scrollbarWidth: 'none', '&::-webkit-scrollbar': { display: 'none' } }}>
+            <Box sx={{ display: 'flex', gap: 1, mx: { xs: -2, sm: -0.5 }, px: { xs: 2, sm: 0.5 }, my: -0.5, py: 0.5, overflowX: 'auto', scrollbarWidth: 'none', '&::-webkit-scrollbar': { display: 'none' } }}>
               {addButton}
               <QuickAdd spots={suggestions} isLoading={isNearbyLoading} onAdd={add} />
             </Box>
@@ -134,10 +161,17 @@ export const FavoritesList = ({ spots, buoys, nearbySpots = [], isNearbyLoading 
               {heading}
               {/* Reserved while loading, so the answer arriving doesn't move the cards. Own row on phones. */}
               <Typography
-                noWrap
-                sx={{ order: { xs: 1, md: 0 }, flex: { xs: '1 0 100%', md: '1 1 0' }, minWidth: 0, fontSize: '0.875rem', lineHeight: '24px', minHeight: 24, color: 'text.secondary' }}
+                component="div"
+                sx={{ order: { xs: 1, md: 0 }, flex: { xs: '1 0 100%', md: '1 1 0' }, minWidth: 0, fontSize: '0.875rem', lineHeight: 1.5, minHeight: '1.5em', color: 'text.secondary' }}
               >
-                {best && (
+                {hasFailed ? (
+                  <>
+                    Couldn&apos;t load {data?.isIncomplete ? 'some ' : ''}conditions.{' '}
+                    <Link component="button" type="button" onClick={() => { void refetch(); keepFocus(); }} sx={{ fontWeight: 600, fontSize: 'inherit', verticalAlign: 'baseline', py: { xs: 1, sm: 0 }, my: { xs: -1, sm: 0 } }}>
+                      Try again
+                    </Link>
+                  </>
+                ) : best && (
                   <>
                     Best right now:{' '}
                     <Link component={RouterLink} to={best.item.to} onClick={() => trackOpen(best.item.favorite, 'best')} underline="hover" sx={{ fontWeight: 600 }}>
@@ -150,12 +184,12 @@ export const FavoritesList = ({ spots, buoys, nearbySpots = [], isNearbyLoading 
               <Box sx={{ ml: 'auto', mr: { xs: -1, sm: 0 }, display: 'flex', alignItems: 'center' }}>
                 {(edges.start || edges.end) && (
                   <Box sx={{ display: { xs: 'none', sm: 'flex' }, color: 'text.secondary', mr: 1 }}>
-                    <IconButton size="small" color="inherit" aria-label="Scroll lineup left" onClick={() => scrollByPage(-1)} disabled={!edges.start}><ChevronLeft /></IconButton>
-                    <IconButton size="small" color="inherit" aria-label="Scroll lineup right" onClick={() => scrollByPage(1)} disabled={!edges.end}><ChevronRight /></IconButton>
+                    <IconButton size="small" color="inherit" sx={focusSx} aria-label="Scroll lineup left" onClick={() => scrollByPage(-1)} disabled={!edges.start}><ChevronLeft /></IconButton>
+                    <IconButton size="small" color="inherit" sx={focusSx} aria-label="Scroll lineup right" onClick={() => scrollByPage(1)} disabled={!edges.end}><ChevronRight /></IconButton>
                   </Box>
                 )}
                 {favorites.length > 1 && (
-                  <Button size="small" variant="text" aria-pressed={sort === 'best'} onClick={toggleSort} sx={{ ...pillSx, px: 1.25, ...(sort === 'best' && { bgcolor: 'action.selected' }) }}>
+                  <Button size="small" variant="text" aria-pressed={sort === 'best'} startIcon={sort === 'best' ? <CheckIcon /> : undefined} onClick={toggleSort} sx={{ ...pillSx, px: 1.25, ...(sort === 'best' && { bgcolor: 'action.selected' }) }}>
                     Best first
                   </Button>
                 )}
@@ -187,10 +221,11 @@ export const FavoritesList = ({ spots, buoys, nearbySpots = [], isNearbyLoading 
               }}
             >
               {items.map((item) => (
-                <Box component="li" key={item.key} sx={{ flex: '1 0 224px', minWidth: 224, maxWidth: 300, scrollSnapAlign: 'start' }}>
+                <Box component="li" key={item.key} sx={{ flex: '1 0 14rem', minWidth: 'min(14rem, 100%)', maxWidth: 'min(18.75rem, 100%)', scrollSnapAlign: 'start' }}>
                   <LineupCard
                     item={item}
                     isLoading={isFetching}
+                    hasFailed={hasFailed}
                     isBest={item.key === best?.item.key}
                     isEditing={isEditing}
                     onOpen={() => trackOpen(item.favorite, 'card')}
@@ -202,6 +237,8 @@ export const FavoritesList = ({ spots, buoys, nearbySpots = [], isNearbyLoading 
           </>
         )}
       </Container>
+      <Box role="status" sx={visuallyHidden}>{message}</Box>
+      <Box role="status" sx={visuallyHidden}>{loadStatus}</Box>
       {/* Outside both layouts, so the first add doesn't close it */}
       <LineupAddPanel
         open={isAdding}
@@ -210,6 +247,7 @@ export const FavoritesList = ({ spots, buoys, nearbySpots = [], isNearbyLoading 
         spots={spots}
         buoys={buoys}
         nearbySpots={suggestions}
+        message={message}
         isSaved={isFavorited}
         onAdd={add}
       />

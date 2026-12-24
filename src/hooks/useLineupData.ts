@@ -22,11 +22,18 @@ export const useLineupData = (favorites: Favorite[]) => {
     queryFn: async (): Promise<LineupData> => {
       const chunks = Array.from({ length: Math.ceil(spotIds.length / SPOTS_PER_CALL) }, (_, i) =>
         spotIds.slice(i * SPOTS_PER_CALL, (i + 1) * SPOTS_PER_CALL).map(Number));
-      const [buoyData, ...spotBatches] = await Promise.all([
-        buoyIds.length > 0 ? getBatchForecast({ buoy_ids: buoyIds }) : Promise.resolve({ buoys: [] }),
-        ...chunks.map((chunk) => getBatchConditions(chunk)),
-      ]);
-      return { buoys: buoyData.buoys, spots: spotBatches.flatMap((batch) => batch.results) };
+      const requests: Promise<LineupData>[] = chunks.map(async (chunk) => ({ spots: (await getBatchConditions(chunk)).results }));
+      if (buoyIds.length > 0) requests.push(getBatchForecast({ buoy_ids: buoyIds }).then(({ buoys }) => ({ buoys })));
+
+      // One failed call shouldn't hide what the others returned
+      const settled = await Promise.allSettled(requests);
+      const loaded = settled.flatMap((result) => (result.status === 'fulfilled' ? [result.value] : []));
+      if (loaded.length === 0) throw new Error('Failed to load lineup conditions');
+      return {
+        spots: loaded.flatMap((part) => part.spots ?? []),
+        buoys: loaded.flatMap((part) => part.buoys ?? []),
+        isIncomplete: loaded.length < settled.length,
+      };
     },
     enabled: favorites.length > 0,
     staleTime: QUERY_CONFIG.STALE_TIME.SHORT,
