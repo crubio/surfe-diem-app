@@ -2,6 +2,10 @@ import { Favorite, FavoriteableId, FavoriteCreate, FavoriteType } from '../types
 
 const FAVORITES_STORAGE_KEY = 'surfe-diem-favorites';
 
+/** Ids are compared as strings: older saves may hold numeric spot ids */
+const isSame = (fav: Favorite, id: FavoriteableId, type: FavoriteType): boolean =>
+  String(fav.id) === String(id) && fav.type === type;
+
 /**
  * Load favorites from localStorage
  */
@@ -53,7 +57,7 @@ export const addFavorite = (favorites: Favorite[], newFavorite: FavoriteCreate):
   };
   
   // Check if already exists
-  const exists = favorites.some(fav => fav.id === newFavorite.id && fav.type === newFavorite.type);
+  const exists = favorites.some(fav => isSame(fav, newFavorite.id, newFavorite.type));
   if (exists) {
     return favorites; // Already exists, return unchanged
   }
@@ -65,14 +69,25 @@ export const addFavorite = (favorites: Favorite[], newFavorite: FavoriteCreate):
  * Remove a favorite from the list
  */
 export const removeFavorite = (favorites: Favorite[], id: FavoriteableId, type: FavoriteType): Favorite[] => {
-  return favorites.filter(fav => !(fav.id === id && fav.type === type));
+  return favorites.filter(fav => !isSame(fav, id, type));
+};
+
+/**
+ * Put a removed favorite back where it was (the list is kept in the order items were added)
+ */
+export const restoreFavorite = (favorites: Favorite[], favorite: Favorite): Favorite[] => {
+  if (isFavorited(favorites, favorite.id, favorite.type)) return favorites;
+  const index = favorites.findIndex((fav) => fav.addedAt > favorite.addedAt);
+  return index === -1
+    ? [...favorites, favorite]
+    : [...favorites.slice(0, index), favorite, ...favorites.slice(index)];
 };
 
 /**
  * Check if an item is favorited
  */
 export const isFavorited = (favorites: Favorite[], id: FavoriteableId, type: FavoriteType): boolean => {
-  return favorites.some(fav => fav.id === id && fav.type === type);
+  return favorites.some(fav => isSame(fav, id, type));
 };
 
 /**

@@ -6,3 +6,5 @@ export * from './useTideData';
 export * from './useLocationData';export * from './useConditions';
 
 export * from './useRegions';
+export * from './useLineupData';
+export * from './useScrollEdges';
