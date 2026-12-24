@@ -429,12 +429,8 @@ export async function getBatchRecommendationsFromAPI(closestSpots: { id: number;
     return result;
 
   } catch (error) {
+    // Let the page tell a failed load apart from having nothing to recommend
     console.error('Error getting batch recommendations from API:', error);
-    return {
-      bestConditions: null,
-      cleanestConditions: null,
-      mostPowerful: null,
-      bySpotId: {}
-    };
+    throw error;
   }
 }

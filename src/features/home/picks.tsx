@@ -1,78 +1,56 @@
-import { Box, Skeleton, Typography } from '@mui/material';
-import { Link as RouterLink } from 'react-router-dom';
+import { Box, Typography, useTheme } from '@mui/material';
 import { Rating } from 'components/common/rating';
 import { SwellReading } from 'components/common/swell-reading';
 import type { CurrentConditions } from 'types';
 import type { ConditionResult } from 'utils/conditions';
 import { spotDetails } from 'utils/lineup';
-import type { Pick } from 'utils/picks';
 import { goToSpotPage } from 'utils/routing';
-
-const gridSx = { display: 'grid', gap: 2, gridTemplateColumns: 'repeat(auto-fit, minmax(min(17rem, 100%), 1fr))' } as const;
-const cardSx = {
-  boxSizing: 'border-box',
-  minHeight: '10.5rem',
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 1,
-  p: 2.5,
-  borderRadius: '16px',
-  border: 1,
-  borderColor: 'divider',
-  bgcolor: 'background.paper',
-} as const;
+import { CardNote, CardValue, featuredAccent, HomeCard, HomeCardSkeleton } from './home-card';
 
 interface PicksProps {
-  picks: Pick<ConditionResult>[];
+  isLoading: boolean;
+  hasFailed: boolean;
+  picks: { title: string; spot: ConditionResult | null | undefined }[];
   conditionsFor: (spotId: number) => CurrentConditions | undefined;
 }
 
-/** Recommended spots, one card per spot. The first is the best one and is outlined, like the lineup's best. */
-export const Picks = ({ picks, conditionsFor }: PicksProps) => (
-  <Box component="ul" role="list" sx={{ ...gridSx, listStyle: 'none', m: 0, p: 0 }}>
-    {picks.map(({ spot, title }, index) => {
-      const { reading, score, detail } = spotDetails(conditionsFor(spot.spotId));
+/** Recommended spots, one card per category. The first is the best one: wider, tinted and with a larger reading. */
+export const Picks = ({ isLoading, hasFailed, picks, conditionsFor }: PicksProps) => {
+  const theme = useTheme();
+  return (
+  <Box
+    component="ul"
+    role="list"
+    sx={{
+      listStyle: 'none', m: 0, p: 0, display: 'grid', gap: 2,
+      gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))', lg: 'minmax(0, 1.4fr) repeat(2, minmax(0, 1fr))' },
+      '& > li:first-of-type': { gridColumn: { sm: '1 / -1', lg: 'auto' } },
+    }}
+  >
+    {picks.map(({ title, spot }, index) => {
+      const featured = index === 0;
+      const { reading, score, detail } = spotDetails(spot ? conditionsFor(spot.spotId) : null);
       return (
-        <Box component="li" key={spot.spotId} sx={{ display: 'flex' }}>
-          <Box
-            component={RouterLink}
-            to={goToSpotPage(spot.spotId, spot.slug)}
-            sx={{
-              ...cardSx,
-              flex: 1,
-              ...(index === 0 && { borderColor: 'primary.main' }),
-              color: 'text.primary',
-              textDecoration: 'none',
-              transition: 'border-color 0.15s ease',
-              '&:hover': { borderColor: 'primary.main' },
-              '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: '2px' },
-            }}
-          >
-            <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 1.5 }}>
-              <Typography sx={{ fontSize: '0.875rem', fontWeight: 600, color: 'primary.main' }}>{title}</Typography>
-              {score && <Rating score={score} />}
-            </Box>
-            <Typography component="h3" sx={{ fontSize: '1.25rem', fontWeight: 600, lineHeight: 1.25 }}>{spot.spot}</Typography>
-            <Box sx={{ mt: 'auto' }}>
-              {reading ? <SwellReading reading={reading} large /> : <Typography color="text.secondary">No reading right now</Typography>}
-            </Box>
-            <Typography color="text.secondary" sx={{ fontSize: '0.875rem' }}>{detail}</Typography>
-          </Box>
+        <Box component="li" key={title} sx={{ minHeight: { lg: '11.5rem' } }}>
+          {isLoading ? (
+            <HomeCardSkeleton rows={3} />
+          ) : spot ? (
+            <HomeCard title={title} to={goToSpotPage(spot.spotId, spot.slug)} featured={featured} tag={score && <Rating score={score} />}>
+              <Typography sx={{ fontSize: featured ? '1.5rem' : '1.25rem', fontWeight: 600, lineHeight: 1.25 }}>{spot.spot}</Typography>
+              <Box sx={{ mt: 'auto' }}>
+                {reading ? <SwellReading reading={reading} size={featured ? 'hero' : 'large'} asRange heightColor={featured ? featuredAccent(theme) : undefined} /> : <CardValue value={null} />}
+              </Box>
+              <CardNote strong={featured}>{detail ?? 'No wind reading'}</CardNote>
+            </HomeCard>
+          ) : (
+            <HomeCard title={title}>
+              <CardValue value={null} />
+              <CardNote>{hasFailed ? "Conditions didn't load" : 'Nothing to recommend nearby right now'}</CardNote>
+            </HomeCard>
+          )}
         </Box>
       );
     })}
   </Box>
 );
-
-export const PicksSkeleton = () => (
-  <Box aria-hidden="true" sx={gridSx}>
-    {[0, 1, 2].map((key) => (
-      <Box key={key} sx={cardSx}>
-        <Skeleton variant="rounded" width="45%" height="1.25rem" />
-        <Skeleton variant="rounded" width="60%" height="1.5rem" />
-        <Skeleton variant="rounded" width="75%" height="2.5rem" sx={{ mt: 'auto' }} />
-        <Skeleton variant="rounded" width="35%" height="1.25rem" />
-      </Box>
-    ))}
-  </Box>
-);
+};

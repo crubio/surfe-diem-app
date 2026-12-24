@@ -1,9 +1,9 @@
 import sharks from "assets/sharks1.jpg";
 import { useQuery } from "@tanstack/react-query";
 import { getLocations, getSurfSpots, getSurfSpotClosest } from "@features/locations/api/locations";
-import { SEO, LocationPrompt, MetricTile, PageContainer } from "components";
+import { SEO, LocationPrompt, PageContainer } from "components";
 import { Helmet } from "react-helmet-async";
-import { Box, Typography, useTheme } from "@mui/material";
+import { Box, Typography } from "@mui/material";
 import { useNavigate } from "react-router-dom";
 import { ApiResponse } from "types/api";
 import { Spot, Buoy } from "types/core";
@@ -18,23 +18,23 @@ import { getDisplaySwell, getSwellPowerBand } from "utils/swell-power";
 import { SwellPowerInfo } from "@features/conditions";
 import { useCurrentTide } from "hooks";
 import { HomeSection } from "@features/home/home-section";
-import { Picks, PicksSkeleton } from "@features/home/picks";
-import { useColorMode } from "../providers/theme-provider";
-import { colorTokens } from "config/theme";
+import { CardNote, CardTag, CardValue, HomeCard, HomeCardSkeleton } from "@features/home/home-card";
+import { Picks } from "@features/home/picks";
+import { Rating } from "components/common/rating";
+import { SwellReading } from "components/common/swell-reading";
+import { getSwellQualityDescription } from "utils/swell";
+import { goToSpotPage as goToSpotPath } from "utils/routing";
 import { spotDetails } from "utils/lineup";
-import { groupPicks } from "utils/picks";
 import { AskHero } from "@features/ask";
 import SearchCard from "@features/cards/search-select";
 import { useGeolocationStore, useUserLocation } from "../stores/geolocation-store";
 import { formatTemperature } from "utils/formatting";
-import { getWaterTempComfortLevel } from "utils/water-temp";
+import { getWaterTempComfortLevel, getWaterTempQualityDescription } from "utils/water-temp";
 import { STATIC_PAGES, homeJsonLd } from "config/seo-meta";
 
 
 const DashboardHome = () => {
   const navigate = useNavigate();
-  const theme = useTheme();
-  const { mode } = useColorMode();
   const variation = getHomePageVariation();
   // Track page view on mount
   useEffect(() => {
@@ -79,7 +79,7 @@ const DashboardHome = () => {
 
   // Get batch conditions from nearby spots — one call backs the recommendation
   // cards AND the "closest to you" / "primary swell" cards below (bySpotId).
-  const {data: batchRecommendations, isLoading: isBatchLoading} = useQuery({
+  const {data: batchRecommendations, isLoading: isBatchLoading, isError: isBatchError} = useQuery({
     queryKey: ['batch_recommendations', closestSpots?.map(s => s.id).join(',')],
     queryFn: () => getBatchRecommendationsFromAPI(closestSpots!.map(spot => ({
       ...spot,
@@ -129,15 +129,16 @@ const DashboardHome = () => {
   };
 
   const isNearbyLoading = isBatchLoading || isClosestSpotsLoading;
-  const picks = groupPicks([
+  const picks = [
     { title: 'Best right now', spot: batchRecommendations?.bestConditions },
     { title: 'Closest to you', spot: closestSpots?.[0] && batchRecommendations?.bySpotId[closestSpots[0].id]?.conditionResult },
-    { title: 'Cleanest', spot: batchRecommendations?.cleanestConditions },
-    { title: 'Most powerful', spot: batchRecommendations?.mostPowerful },
-  ]);
+    { title: 'Cleanest conditions', spot: batchRecommendations?.cleanestConditions },
+  ];
+  const mostPowerful = batchRecommendations?.mostPowerful;
+  const mostPowerfulDetails = spotDetails(mostPowerful ? batchRecommendations?.bySpotId[mostPowerful.spotId]?.conditions : null);
+  const noReading = isBatchError ? "Conditions didn't load" : 'No reading right now';
   const closestDetails = spotDetails(closestSpotRawConditions);
-  const tokens = colorTokens[mode];
-  const tileColors = { bgColor: tokens.bgSoft, textTertiary: tokens.textTertiary, accentColor: theme.palette.primary.main, textSecondary: theme.palette.text.secondary };
+  const closestSwellPowerBand = getSwellPowerBand(closestSwellPower);
 
   return (
     <>
@@ -168,63 +169,79 @@ const DashboardHome = () => {
         <HomeSection title="Today's picks" subtitle={location?.address ? `Near ${location.address}` : undefined}>
           {!coordinates ? (
             <LocationPrompt />
-          ) : isNearbyLoading ? (
-            <PicksSkeleton />
-          ) : picks.length > 0 ? (
-            <Picks picks={picks} conditionsFor={(id) => batchRecommendations?.bySpotId[id]?.conditions} />
           ) : (
-            <Typography color="text.secondary">No conditions available near you right now.</Typography>
+            <Picks isLoading={isNearbyLoading} hasFailed={isBatchError} picks={picks} conditionsFor={(id) => batchRecommendations?.bySpotId[id]?.conditions} />
           )}
         </HomeSection>
 
         {coordinates && (
-          <HomeSection title="Conditions near you" subtitle={closestSpots?.[0] ? `At ${closestSpots[0].name}, your closest spot` : undefined}>
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5 }}>
-              <MetricTile
-                {...tileColors}
-                label="Primary swell"
-                isLoading={isNearbyLoading}
-                reserveSub
-                value={closestDetails.reading ? `${closestDetails.reading.heightFt.toFixed(1)} ft` : null}
-                sub={closestDetails.reading ? [
-                  closestDetails.reading.periodS != null && `${Math.round(closestDetails.reading.periodS)}s`,
-                  closestDetails.reading.direction && `from ${closestDetails.reading.direction}`,
-                ].filter(Boolean).join(' ') + (closestSwellAttribution ? `. ${closestSwellAttribution}` : '') : undefined}
-              />
-              <MetricTile
-                {...tileColors}
-                label="Swell power"
-                isLoading={isNearbyLoading}
-                reserveSub
-                value={getSwellPowerBand(closestSwellPower)?.label}
-                info={
-                  <SwellPowerInfo
-                    power={closestSwellPower}
-                    heightM={displaySwell?.heightM}
-                    periodS={displaySwell?.periodS}
-                    totalPower={closestSpotRawConditions?.total_power}
-                  />
-                }
-                sub={closestSwellPower != null ? `Index ${Math.round(closestSwellPower).toLocaleString('en-US')}` : undefined}
-              />
-              <MetricTile
-                {...tileColors}
-                label="Current tide"
-                isLoading={currentTide.isLoading}
-                reserveSub
-                value={currentTide.height != null ? `${currentTide.height.toFixed(1)} ft` : null}
-                sub={currentTide.height != null && currentTide.station
-                  ? `${currentTide.isPredicted ? 'Predicted' : 'Measured'} at ${currentTide.station.name}, ${currentTide.time}`
-                  : undefined}
-              />
-              <MetricTile
-                {...tileColors}
-                label="Water temperature"
-                isLoading={isNearbyLoading}
-                reserveSub
-                value={waterTempC != null ? formatTemperature(waterTempC) : null}
-                sub={waterTempC != null ? getWaterTempComfortLevel(waterTempC) : undefined}
-              />
+          <HomeSection title="Near your location" subtitle={closestSpots?.[0] ? `At ${closestSpots[0].name}, your closest spot` : undefined}>
+            <Box
+              sx={{
+                display: 'grid', gap: 2,
+                gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, minmax(0, 1fr))' },
+              }}
+            >
+              {isNearbyLoading ? <HomeCardSkeleton rows={3} /> : (
+                <HomeCard title="Primary swell">
+                  {closestDetails.reading ? <SwellReading reading={closestDetails.reading} size="medium" /> : <><CardValue value={null} /><CardNote>{noReading}</CardNote></>}
+                  {closestDetails.reading?.periodS != null && <CardNote>{getSwellQualityDescription(closestDetails.reading.periodS)}</CardNote>}
+                  {closestSwellPowerBand && (
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                      <CardNote>{closestSwellPowerBand.label} swell power, {Math.round(closestSwellPower ?? 0).toLocaleString('en-US')}</CardNote>
+                      <SwellPowerInfo
+                        power={closestSwellPower}
+                        heightM={displaySwell?.heightM}
+                        periodS={displaySwell?.periodS}
+                        totalPower={closestSpotRawConditions?.total_power}
+                      />
+                    </Box>
+                  )}
+                  {closestSwellAttribution && <CardNote>{closestSwellAttribution}</CardNote>}
+                </HomeCard>
+              )}
+
+              {currentTide.isLoading ? <HomeCardSkeleton rows={2} /> : (
+                <HomeCard title="Current tide">
+                  <CardValue value={currentTide.height != null ? `${currentTide.height.toFixed(1)} ft` : null} />
+                  {currentTide.height != null && currentTide.station ? (
+                    <CardNote>
+                      {currentTide.isPredicted ? 'Predicted for' : 'Measured at'} {currentTide.station.name} ({currentTide.station.station_id}), {currentTide.time}
+                    </CardNote>
+                  ) : (
+                    <CardNote>No tide station nearby is reporting</CardNote>
+                  )}
+                </HomeCard>
+              )}
+
+              {isNearbyLoading ? <HomeCardSkeleton rows={2} /> : (
+                <HomeCard title="Water temperature" tag={waterTempC != null && <CardTag>{getWaterTempQualityDescription(waterTempC)}</CardTag>}>
+                  <CardValue value={waterTempC != null ? formatTemperature(waterTempC) : null} />
+                  <CardNote>
+                    {waterTempC != null && closestSpots?.[0]
+                      ? `${getWaterTempComfortLevel(waterTempC)}, from the nearest buoy to ${closestSpots[0].name}`
+                      : isBatchError ? noReading : 'No buoy nearby is reporting'}
+                  </CardNote>
+                </HomeCard>
+              )}
+
+              {isNearbyLoading ? <HomeCardSkeleton rows={3} /> : (
+                <HomeCard
+                  title="Most powerful swell"
+                  to={mostPowerful ? goToSpotPath(mostPowerful.spotId, mostPowerful.slug) : undefined}
+                  tag={mostPowerfulDetails.score && <Rating score={mostPowerfulDetails.score} />}
+                >
+                  {mostPowerfulDetails.reading ? <SwellReading reading={mostPowerfulDetails.reading} size="medium" asRange /> : <><CardValue value={null} /><CardNote>{noReading}</CardNote></>}
+                  {mostPowerful && (
+                    <>
+                      <Typography sx={{ fontWeight: 600, lineHeight: 1.3 }}>{mostPowerful.spot}</Typography>
+                      <CardNote>
+                        {[`${getSwellPowerBand(mostPowerful.swellPower)?.label ?? 'Unknown'} swell power`, mostPowerfulDetails.detail?.replace('Wind', 'wind')].filter(Boolean).join(', ')}
+                      </CardNote>
+                    </>
+                  )}
+                </HomeCard>
+              )}
             </Box>
           </HomeSection>
         )}

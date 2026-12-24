@@ -131,6 +131,7 @@ export const APP_BAR_COLOR = '#005a6b';
 
 export const colorTokens = {
   light: {
+    bgFeatured: '#cdeef3', // tint of the one standout card
     bgSoft: '#dff0f6',
     textTertiary: '#4f6d7a',
     rule: 'rgba(0,90,110,0.08)',
@@ -141,6 +142,7 @@ export const colorTokens = {
     ratingFair: '#b26a00', // warning.main is only 2:1 on light cards
   },
   dark: {
+    bgFeatured: '#0f4450', // tint of the one standout card
     bgSoft: '#0a1d27',
     textTertiary: '#7f9eab',
     rule: 'rgba(255,255,255,0.08)',

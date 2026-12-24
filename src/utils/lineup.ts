@@ -47,8 +47,8 @@ const compassWords = (point: string): string => {
 };
 
 /** The reading as a screen reader should say it: "3.9 feet at 20 seconds, from the west-northwest" */
-export const spokenReading = ({ heightFt, periodS, direction }: LineupReading): string =>
-  `${heightFt.toFixed(1)} feet` +
+export const spokenReading = ({ heightFt, periodS, direction }: LineupReading, asRange = false): string =>
+  `${heightFt.toFixed(1)}${asRange ? ` to ${(heightFt + 1).toFixed(1)}` : ''} feet` +
   (periodS != null ? ` at ${Math.round(periodS)} seconds` : '') +
   (direction ? `, from the ${compassWords(direction)}` : '');
 
