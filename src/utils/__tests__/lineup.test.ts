@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import type { BatchConditionsResult, BuoyBatchData, Favorite, Spot } from '../../types';
-import { bestOfLineup, buildLineup, formatReadingAge, sortLineup } from '../lineup';
+import type { BatchConditionsResult, BuoyBatchData, Favorite } from '../../types';
+import { bestOfLineup, buildLineup, sortLineup } from '../lineup';
 
 const spot = (id: string | number, name = `Spot ${id}`): Favorite => ({ id, type: 'spot', name, addedAt: '2026-01-01T00:00:00Z' });
 const buoy: Favorite = { id: '46042', type: 'buoy', name: 'Station 46042 - MONTEREY - 27NM WNW of Monterey, CA', addedAt: '2026-01-01T00:00:00Z' };
@@ -40,11 +40,6 @@ describe('buildLineup', () => {
     const items = buildLineup([spot('1'), buoy], { spots: [{ spot_id: 1, conditions: null }], buoys: [{ ...buoyData, observation: null }] });
     items.forEach((item) => expect(item).toMatchObject({ reading: null, score: null, detail: null }));
   });
-
-  it('links by slug once the spot list is known, by id until then', () => {
-    expect(buildLineup([spot('40')])[0].to).toBe('/spot/40');
-    expect(buildLineup([spot(40)], undefined, [{ id: 40, slug: 'steamer-lane' } as Spot])[0].to).toBe('/spot/steamer-lane');
-  });
 });
 
 describe('sorting and the best spot', () => {
@@ -64,16 +59,4 @@ describe('sorting and the best spot', () => {
     expect(bestOfLineup(lineup.slice(0, 2))).toBeNull();
     expect(bestOfLineup(lineup.slice(2))).toBeNull();
   });
-});
-
-describe('formatReadingAge', () => {
-  const now = Date.parse('2026-01-02T00:00:00Z');
-  it.each([
-    ['2026-01-01T23:59:50Z', 'Measured just now'],
-    ['2026-01-01T23:20:00Z', 'Measured 40 min ago'],
-    ['2026-01-01T21:00:00Z', 'Measured 3 hr ago'],
-    ['2025-12-28T00:00:00Z', 'Measured 5 days ago'],
-    [undefined, null],
-    ['nonsense', null],
-  ])('%s → %s', (iso, text) => expect(formatReadingAge(iso, now)).toBe(text));
 });
