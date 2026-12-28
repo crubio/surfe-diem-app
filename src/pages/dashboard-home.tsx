@@ -8,15 +8,14 @@ import { useNavigate } from "react-router-dom";
 import { ApiResponse } from "types/api";
 import { Spot, Buoy } from "types/core";
 import { FavoritesList } from "../components/favorites/favorites-list";
-import { orderBy } from "lodash";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { trackPageView, trackInteraction } from "utils/analytics";
 import { getHomePageVariation } from "utils/ab-testing";
 import { getBatchRecommendationsFromAPI } from "utils/conditions";
 import { formatLocationTime } from "utils/timezone";
 import { getDisplaySwell, getSwellPowerBand } from "utils/swell-power";
 import { SwellPowerInfo } from "@features/conditions";
-import { useCurrentTide } from "hooks";
+import { useCurrentTide, useNearbyBuoys } from "hooks";
 import { HomeSection } from "@features/home/home-section";
 import { CardNote, CardTag, CardValue, HomeCard, HomeCardSkeleton } from "@features/home/home-card";
 import { Picks } from "@features/home/picks";
@@ -26,12 +25,20 @@ import { getSwellQualityDescription } from "utils/swell";
 import { goToSpotPage as goToSpotPath } from "utils/routing";
 import { spotDetails } from "utils/lineup";
 import { AskHero } from "@features/ask";
-import SearchCard from "@features/cards/search-select";
+import { PlaceSearch } from "@features/home/place-search";
 import { useGeolocationStore, useUserLocation } from "../stores/geolocation-store";
 import { formatTemperature } from "utils/formatting";
 import { getWaterTempComfortLevel, getWaterTempQualityDescription } from "utils/water-temp";
-import { STATIC_PAGES, homeJsonLd } from "config/seo-meta";
+import type { PlaceOption } from "utils/place-search";
+import { STATIC_PAGES, buoyPlace, homeJsonLd } from "config/seo-meta";
 
+
+const spotOption = (spot: Spot): PlaceOption => ({ id: String(spot.id), name: spot.name, detail: spot.subregion_name ?? '' });
+const buoyOption = (buoy: { location_id: string; name: string }): PlaceOption => ({
+  id: buoy.location_id,
+  name: buoyPlace(buoy) || `Buoy ${buoy.location_id}`,
+  detail: `Buoy ${buoy.location_id}`,
+});
 
 const DashboardHome = () => {
   const navigate = useNavigate();
@@ -51,17 +58,17 @@ const DashboardHome = () => {
   }, []);
 
   // List of all location metadata
-  const {data: buoysResponse, isPending: isBuoysPending} = useQuery<ApiResponse<Buoy[]>>({
+  const {data: buoysResponse, isPending: isBuoysPending, refetch: refetchBuoys} = useQuery<ApiResponse<Buoy[]>>({
     queryKey: ['locations'],
     queryFn: async () => getLocations()
   });
   
   const buoys = buoysResponse?.status === 'success' ? buoysResponse.data : [];
   
-  // List of all surf spots metadata
-  const {data: spotsResponse, isPending: isSpotsPending} = useQuery<ApiResponse<Spot[]>>({
-    queryKey: ['spots'],
-    queryFn: async () => getSurfSpots()
+  // Every surf spot. The API returns 500 unless given a limit; same key and request as /spots.
+  const {data: spotsResponse, isPending: isSpotsPending, refetch: refetchSpots} = useQuery<ApiResponse<Spot[]>>({
+    queryKey: ['surf_spots'],
+    queryFn: async () => getSurfSpots({ limit: 5000 })
   });
   
   const spots = spotsResponse?.status === 'success' ? spotsResponse.data : [];
@@ -76,6 +83,12 @@ const DashboardHome = () => {
     enabled: !!coordinates?.latitude && !!coordinates?.longitude,
     staleTime: 5 * 60 * 1000, // 5 minutes
   })
+
+  const {data: closestBuoys} = useNearbyBuoys(coordinates?.latitude, coordinates?.longitude);
+
+  // Options for the "Find a spot or buoy" fields
+  const spotOptions = useMemo(() => (spotsResponse?.data ?? []).map(spotOption), [spotsResponse]);
+  const buoyOptions = useMemo(() => (buoysResponse?.data ?? []).map(buoyOption), [buoysResponse]);
 
   // Get batch conditions from nearby spots — one call backs the recommendation
   // cards AND the "closest to you" / "primary swell" cards below (bySpotId).
@@ -247,24 +260,30 @@ const DashboardHome = () => {
         )}
 
         <HomeSection title="Find a spot or buoy">
-          <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' } }}>
-            <SearchCard
+          <Box sx={{ display: 'grid', columnGap: 3, rowGap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' } }}>
+            <PlaceSearch
               label="Surf spots"
-              items={spots ? orderBy(spots, ["subregion_name", "name"], ["asc"]) : []}
-              selectValueKey="id"
-              doOnSelect={goToSpotPage}
-              type="spot"
-              placeholder="Search surf spots..."
+              placeholder="Spot or region, like Santa Cruz"
+              noun="spots"
+              options={spotOptions}
+              nearby={closestSpots?.slice(0, 5).map(spotOption)}
+              onSelect={goToSpotPage}
+              browse={{ to: '/spots', label: 'Browse all spots by region' }}
               isLoading={isSpotsPending}
+              hasFailed={spotsResponse?.status === 'error'}
+              onRetry={refetchSpots}
             />
-            <SearchCard
+            <PlaceSearch
               label="Buoys"
-              items={buoys && buoys.length > 0 ? orderBy(buoys, ["name"], ["asc"]) : []}
-              selectValueKey="location_id"
-              doOnSelect={goToBuoyPage}
-              type="buoy"
-              placeholder="Search buoys..."
+              placeholder="Place or station number, like 46042"
+              noun="buoys"
+              options={buoyOptions}
+              nearby={closestBuoys?.slice(0, 5).map(buoyOption)}
+              onSelect={goToBuoyPage}
+              browse={{ to: '/buoys', label: 'Browse buoys by region' }}
               isLoading={isBuoysPending}
+              hasFailed={buoysResponse?.status === 'error'}
+              onRetry={refetchBuoys}
             />
           </Box>
         </HomeSection>
